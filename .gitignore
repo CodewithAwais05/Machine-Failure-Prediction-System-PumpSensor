@@ -1,18 +1,55 @@
-# secrets - NEVER commit
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
 .streamlit/secrets.toml
 
-# environments / caches
+# Python virtual environments
 venv/
 .venv/
-__pycache__/
-*.pyc
-.kilo/
+env/
 
-# data (sensor.csv is > 100 MB; GitHub rejects it). It is downloaded from Kaggle at first run.
+# Python cache and testing
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Project data and generated outputs
 data/
 outputs/
+*.db
+*.sqlite
+*.sqlite3
 
-# node (old React frontend)
+# ML experiment tracking
+mlruns/
+
+# Model artifacts and temporary files
+*.joblib
+*.pkl
+*.tmp
+*.bak
+
+# IDE and editor settings
+.vscode/
+.idea/
+.kilo/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Old frontend dependencies
 node_modules/
 frontend/
+
+# Local backup copies
+app_backup.py
+app_phase01_backup.py

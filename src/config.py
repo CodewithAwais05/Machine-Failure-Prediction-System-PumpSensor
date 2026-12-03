@@ -150,3 +150,54 @@ SAVE_PLOTS = True
 # ============================================================
 
 RANDOM_STATE = 42
+
+# ============================================================
+# PHASE 02 - SCIKIT-LEARN ML PIPELINE (src/ml)
+# ============================================================
+# Only settings live here; the logic is in src/ml/*.
+
+ML_MODEL_DIR = BASE_DIR / "outputs" / "models"
+
+ML_LOG_DIR = BASE_DIR / "outputs" / "logs"
+
+ML_ARTIFACT_NAME = "pump_failure_pipeline.joblib"
+
+ML_METADATA_NAME = "model_metadata.json"
+
+ML_METRICS_NAME = "evaluation_metrics.json"
+
+ML_MODEL_VERSION = "2.0.0"
+
+# models compared by default (keys of src/ml/models.py registry)
+ML_DEFAULT_MODELS = [
+    "logistic_regression",
+    "decision_tree",
+    "random_forest",
+    "gradient_boosting",
+]
+
+# cross-validation (StratifiedGroupKFold: whole failure episodes stay together)
+ML_CV_FOLDS = 3
+
+# candidates sampled per RandomizedSearchCV (grid searches use the full grid)
+ML_SEARCH_N_ITER = 8
+
+# hyper-parameter search runs on every N-th minute of the TRAIN period only
+# (consecutive minutes are near-duplicates); the final model is refit on ALL
+# train rows. 1 = use every row in the search.
+ML_SEARCH_STRIDE = 5
+
+# parallel workers for the search (laptop-friendly default)
+ML_SEARCH_N_JOBS = 2
+
+# model selection metric: PR-AUC is the honest metric for a rare event
+ML_PRIMARY_SCORING = "average_precision"
+
+# decision threshold is chosen on out-of-fold TRAIN predictions so that at
+# least this share of failure rows is caught (false negatives are costly)
+ML_RECALL_TARGET = 0.90
+
+# deviation-from-healthy features are computed INSIDE the pipeline, fitted on
+# the training fold only (the pre-computed columns in clean_features.csv use
+# full-dataset statistics and are therefore not used as model inputs)
+ML_USE_DEVIATION_FEATURES = True
