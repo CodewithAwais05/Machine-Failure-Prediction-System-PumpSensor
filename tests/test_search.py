@@ -17,16 +17,31 @@ def split(pump_df):
     return prepare_split(validate_frame(pump_df), TrainConfig())
 
 
-def test_cv_splits_are_group_disjoint_stratified_partition(split):
+def test_cv_splits_are_chronological_and_group_disjoint(split):
     y, g = split.y_train.to_numpy(), split.groups_train
     splits = build_cv_splits(y, g, 3, seed=42)
 
     assert len(splits) == 3
-    all_val = np.concatenate([va for _, va in splits])
-    assert sorted(all_val.tolist()) == list(range(len(y)))  # every row validated exactly once
-    for tr, va in splits:
-        assert set(g[tr]).isdisjoint(set(g[va]))  # an episode never straddles train / validation
-        assert set(y[tr]) == {0, 1} and set(y[va]) == {0, 1}
+    validation_groups = []
+
+    for train_idx, valid_idx in splits:
+        train_groups = np.unique(g[train_idx])
+        valid_groups = np.unique(g[valid_idx])
+
+        assert len(valid_groups) == 1
+        assert train_groups.max() < valid_groups.min()
+        assert set(train_groups).isdisjoint(set(valid_groups))
+        assert set(y[train_idx]) == {0, 1}
+        assert set(y[valid_idx]) == {0, 1}
+
+        validation_groups.append(valid_groups[0])
+
+    assert validation_groups == sorted(validation_groups)
+    assert len(set(validation_groups)) == len(validation_groups)
+
+    # Initial historical group is not part of validation.
+    assert np.min(g) not in validation_groups
+
 
 
 def test_cv_splits_are_reproducible(split):
@@ -35,10 +50,14 @@ def test_cv_splits_are_reproducible(split):
     assert all(np.array_equal(x[1], z[1]) for x, z in zip(a, b))
 
 
-def test_cv_folds_reduced_when_few_episodes():
+def test_cv_requires_at_least_two_validation_folds():
+    # Two failure episodes produce only one forward-validation fold.
     y = np.array([0] * 40 + [1] * 10 + [0] * 40 + [1] * 10)
     g = make_groups(y)
-    assert len(build_cv_splits(y, g, requested_folds=10, seed=0)) == 2  # only 2 failure episodes
+
+    with pytest.raises(DataValidationError, match="only 1 valid chronological CV folds"):
+        build_cv_splits(y, g, requested_folds=10, seed=0)
+
 
 
 def test_cv_needs_two_failure_episodes():

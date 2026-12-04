@@ -118,8 +118,13 @@ def train_and_evaluate(cfg: TrainConfig, df: Optional[pd.DataFrame] = None) -> d
 
     # 5. decision threshold from out-of-fold TRAIN predictions -------------------------------
     t = time.perf_counter()
-    oof = out_of_fold_proba(pipeline, X_s, y_s, splits, n_jobs=cfg.n_jobs)
-    threshold, oof_point = threshold_for_recall(y_s.to_numpy(), oof, cfg.recall_target)
+    oof_y, oof = out_of_fold_proba(
+        pipeline, X_s, y_s, splits, n_jobs=cfg.n_jobs
+    )
+
+    threshold, oof_point = threshold_for_recall(
+        oof_y, oof, cfg.recall_target
+    )
     timings["threshold_s"] = time.perf_counter() - t
     log.info("Threshold %.4f reaches OOF recall %.3f at precision %.3f (target recall %.2f)",
              threshold, oof_point["recall"], oof_point["precision"], cfg.recall_target)

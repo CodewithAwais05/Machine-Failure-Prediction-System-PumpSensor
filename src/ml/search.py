@@ -3,14 +3,14 @@
 Cross-validation
 ----------------
 Minute-level rows are near-duplicates of their neighbours, so ordinary
-(row-wise) folds would put almost the same reading in train and validation.
-Folds are therefore built with ``StratifiedGroupKFold``: every failure episode
-(see ``data.make_groups``) stays inside ONE fold, and folds are stratified so
-each validation fold contains failures. The folds are computed ONCE and reused
-for every model, so all models are compared on identical splits.
+row-wise folds would leak information between training and validation.
 
-Only the training portion of the data ever reaches this module; the held-out
-test set is not used for tuning or model selection.
+We use expanding-window chronological validation. Each failure episode
+stays together, and a validation episode is always later than its
+training episodes. The first group provides initial training history;
+healthy-only groups are not used as validation folds.
+
+Only the training portion of the data ever reaches this module.
 """
 
 import time
@@ -24,8 +24,6 @@ from sklearn.metrics import f1_score, make_scorer, precision_score, recall_score
 from sklearn.model_selection import (
     GridSearchCV,
     RandomizedSearchCV,
-    StratifiedGroupKFold,
-    cross_val_predict,
 )
 from sklearn.pipeline import Pipeline
 
@@ -97,39 +95,72 @@ def stride_subsample(
 def build_cv_splits(
     y: Sequence[int], groups: np.ndarray, requested_folds: int, seed: int
 ) -> List[Split]:
-    """Stratified, group-aware folds; reduces the fold count if the data cannot support it.
+    """Build expanding-window chronological validation folds.
 
-    Raises DataValidationError when no valid fold layout exists (every training
-    and validation fold must contain both classes).
+    Each validation fold contains one complete failure episode.
+    Training uses only groups that occurred before that episode.
+
+    The seed is retained for backward-compatible function calls but is
+    intentionally unused because chronological folds are deterministic.
     """
+    del seed
+
     y = np.asarray(y)
     groups = np.asarray(groups)
 
-    positive_groups = len(np.unique(groups[y == 1]))
-    if positive_groups < 2:
+    if len(y) != len(groups):
+        raise ValueError("y and groups must have the same length")
+    if len(y) == 0:
+        raise DataValidationError("Cannot build CV folds from empty data.")
+
+    unique_groups = np.unique(groups)
+    positive_groups = np.unique(groups[y == 1])
+
+    if len(positive_groups) < 2:
         raise DataValidationError(
-            f"Cross-validation needs at least 2 failure episodes in the training data, found {positive_groups}."
+            f"Cross-validation needs at least 2 failure episodes in the training data, "
+            f"found {len(positive_groups)}."
         )
 
-    placeholder = np.zeros(len(y))
+    # Each positive group becomes a validation fold, except the first
+    # positive group, which is needed as initial training history.
+    validation_groups = positive_groups[1:]
 
-    for k in range(min(requested_folds, positive_groups), 1, -1):
-        cv = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=seed)
-        try:
-            splits = list(cv.split(placeholder, y, groups))
-        except ValueError:
+    # Keep the most recent requested folds if there are more than requested.
+    validation_groups = validation_groups[-requested_folds:]
+
+    splits = []
+
+    for validation_group in validation_groups:
+        train_idx = np.flatnonzero(groups < validation_group)
+        valid_idx = np.flatnonzero(groups == validation_group)
+
+        if len(train_idx) == 0 or len(valid_idx) == 0:
             continue
 
-        if all(len(np.unique(y[tr])) == 2 and len(np.unique(y[va])) == 2 for tr, va in splits):
-            if k != requested_folds:
-                log.warning("Using %d CV folds instead of %d (only %d failure episodes in train)",
-                            k, requested_folds, positive_groups)
-            return splits
+        y_train = y[train_idx]
+        y_valid = y[valid_idx]
 
-    raise DataValidationError(
-        "Could not build cross-validation folds in which every train and validation "
-        "fold contains both classes."
-    )
+        if len(np.unique(y_train)) < 2 or len(np.unique(y_valid)) < 2:
+            continue
+
+        if groups[train_idx].max() >= groups[valid_idx].min():
+            raise DataValidationError(
+                "Chronological CV error: training groups must precede validation groups."
+            )
+
+        splits.append((train_idx, valid_idx))
+
+    if len(splits) < 2:
+        raise DataValidationError(
+            f"Could build only {len(splits)} valid chronological CV folds. "
+            f"At least 2 are required."
+        )
+
+    if len(unique_groups) == 0:
+        raise DataValidationError("No groups available for cross-validation.")
+
+    return splits
 
 
 def make_scoring() -> Dict[str, object]:
@@ -250,10 +281,30 @@ def run_search(
 
 
 def out_of_fold_proba(
-    pipeline: Pipeline, X: pd.DataFrame, y: pd.Series, splits: List[Split], n_jobs: int = 1
-) -> np.ndarray:
-    """Failure probability of every training row, predicted by a model that never saw that row's fold."""
-    proba = cross_val_predict(
-        clone(pipeline), X, y, cv=splits, method="predict_proba", n_jobs=n_jobs
-    )
-    return proba[:, 1]
+    pipeline: Pipeline, X: pd.DataFrame, y: pd.Series,
+    splits: List[Split], n_jobs: int = 1
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Return labels and probabilities for forward-validation rows only.
+
+    Unlike cross_val_predict, forward validation intentionally does not
+    validate the initial training history. Therefore predictions are
+    collected manually from each validation fold.
+    """
+    del n_jobs  # folds are processed sequentially to keep memory predictable
+
+    probabilities = []
+    labels = []
+
+    for train_idx, valid_idx in splits:
+        model = clone(pipeline)
+        model.fit(X.iloc[train_idx], y.iloc[train_idx])
+
+        proba = model.predict_proba(X.iloc[valid_idx])[:, 1]
+
+        probabilities.append(proba)
+        labels.append(y.iloc[valid_idx].to_numpy())
+
+    if not probabilities:
+        raise DataValidationError("No out-of-fold predictions were generated.")
+
+    return np.concatenate(labels), np.concatenate(probabilities)
