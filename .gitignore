@@ -53,3 +53,7 @@ frontend/
 # Local backup copies
 app_backup.py
 app_phase01_backup.py
+
+data/*
+!data/parquet/
+!data/parquet/**
