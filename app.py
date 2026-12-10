@@ -52,6 +52,11 @@ from src.config import (  # noqa: E402
 from src.model import predict_risk, train_risk_model  # noqa: E402
 from src.extract import check_api_status  # noqa: E402
 from src.pipeline import run_pipeline  # noqa: E402
+from src.api_runtime import start_api
+
+# Start the local FastAPI service inside this Streamlit process.
+# Start Phase-01 FastAPI automatically.
+API_STARTUP = start_api()
 
 TITLE = "Pump Failure Prediction Dashboard"
 HORIZON_H = HORIZON_MIN // 60
