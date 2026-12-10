@@ -325,3 +325,25 @@ The app is designed for **Streamlit Community Cloud** and is deployed at **<http
 Team **NEXORA**, Artificial Intelligence, submitted to Mr. Shaban Satti.
 
 ---
+
+## Reusable ETL pipeline inputs
+
+The pipeline can process the original CSV file or a DataFrame extracted by another source. This keeps extraction separate from cleaning, validation, feature engineering, EDA, and loading.
+
+```python
+from src.pipeline import run_pipeline
+
+# Standard CSV workflow
+result = run_pipeline(save=True, make_figs=False)
+
+# In-memory workflow (for data received from another service or application)
+result = run_pipeline(
+    raw_df=my_sensor_dataframe,
+    save=False,
+    make_figs=False,
+)
+```
+
+For early-warning labels, a data source may include additional look-ahead rows beyond the requested time window. Pass the last timestamp that belongs in the output as `trim_after`; the pipeline uses the extra rows to calculate the 24-hour target and then removes them from the cleaned and final datasets.
+
+Raw input validation is shared by CSV and in-memory inputs. It checks for empty data, normalizes column names, removes an unnamed index column, and verifies the required sensor schema before cleaning begins.
