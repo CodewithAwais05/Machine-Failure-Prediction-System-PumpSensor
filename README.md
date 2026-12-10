@@ -347,3 +347,19 @@ result = run_pipeline(
 For early-warning labels, a data source may include additional look-ahead rows beyond the requested time window. Pass the last timestamp that belongs in the output as `trim_after`; the pipeline uses the extra rows to calculate the 24-hour target and then removes them from the cleaned and final datasets.
 
 Raw input validation is shared by CSV and in-memory inputs. It checks for empty data, normalizes column names, removes an unnamed index column, and verifies the required sensor schema before cleaning begins.
+
+
+## Automated quality checks
+
+The repository includes a lightweight test suite for raw extraction, target creation, cleaning, schema quarantine, the complete ETL path, and CSV / SQLite persistence.
+
+Run the checks locally:
+
+```bash
+pip install -r requirements.txt
+python -m pip install pytest
+python -m compileall -q app.py src tests
+pytest -q
+```
+
+GitHub Actions runs the same checks on Python 3.11 and 3.12 for pushes and pull requests.

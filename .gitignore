@@ -16,3 +16,7 @@ outputs/
 # node (old React frontend)
 node_modules/
 frontend/
+# test and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
