@@ -1,11 +1,15 @@
+import pandas as pd
+
 from src.config import (
+    TIME_COL,
+    STATUS_COL,
     RAW_CSV,
     SENSOR_COLS,
     ENGINEERED_NUMERIC_COLS,
     TARGET,
 )
 
-from src.extract import ensure_dataset, extract_csv
+from src.extract import ensure_dataset, extract_csv, validate_raw_frame
 from src.clean import clean_data
 from src.schemas import validate_dataframe
 from src.features import engineer_features
@@ -19,6 +23,8 @@ def run_pipeline(
     inject_noise=False,
     noise_level=1.0,
     make_figs=True,
+    raw_df=None,
+    trim_after=None,
 ):
     """
     Full ETL + EDA pipeline on the backend pump dataset.
@@ -30,16 +36,23 @@ def run_pipeline(
         noise_level:  multiplier for the injected noise.
         make_figs:    build the matplotlib figures (the Streamlit app builds them
                       on demand instead, so it passes False).
+        raw_df:       A DataFrame already extracted by another source. When provided, the CSV is not read.
+        trim_after:   Timestamp of the last row in the requested extraction window. Any supplied
+                      look-ahead rows are used to build the 24-hour early-warning target,
+                      then removed after cleaning so they are not included in the output.
     """
 
     # ========================================================
     # 1. EXTRACT
     # ========================================================
 
-    if source == RAW_CSV:
-        source = ensure_dataset(RAW_CSV)
+    if raw_df is not None:
+        raw = validate_raw_frame(raw_df, inject_noise=inject_noise, noise_level=noise_level)
+    else:
+        if source == RAW_CSV:
+            source = ensure_dataset(RAW_CSV)
 
-    raw = extract_csv(source, inject_noise=inject_noise, noise_level=noise_level)
+        raw = extract_csv(source, inject_noise=inject_noise, noise_level=noise_level)
 
     # ========================================================
     # 2. EDA BEFORE CLEANING
@@ -64,7 +77,30 @@ def run_pipeline(
     # 3. CLEANING
     # ========================================================
 
-    clean, report = clean_data(raw)
+    raw_with_context = raw
+
+    if trim_after is not None:
+        cutoff = pd.Timestamp(trim_after)
+        in_window = pd.to_datetime(raw[TIME_COL], errors="coerce") <= cutoff
+        raw = raw.loc[in_window].reset_index(drop=True)
+
+    # the target (breakdown within the next HORIZON_MIN minutes) is built on the
+    # extraction INCLUDING the look-ahead rows, so labels near the window end are correct
+    clean, report = clean_data(raw_with_context)
+
+    if trim_after is not None:
+        before = len(clean)
+        clean = clean[clean[TIME_COL] <= cutoff].reset_index(drop=True)
+        trimmed = before - len(clean)
+
+        report["context_rows_trimmed"] = trimmed
+        report["rows_in"] = len(raw)
+        report["rows_out"] = len(clean)
+        report["rows_removed_total"] = report["rows_in"] - report["rows_out"]
+        report["broken_events"] = int((clean[STATUS_COL] == "BROKEN").sum())
+        report["target_distribution"] = {
+            int(k): int(v) for k, v in clean[TARGET].value_counts().items()
+        }
 
     # ========================================================
     # 4. PYDANTIC VALIDATION (bad rows are quarantined)
