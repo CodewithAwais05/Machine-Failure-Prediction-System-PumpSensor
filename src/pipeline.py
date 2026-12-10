@@ -1,78 +1,74 @@
 import pandas as pd
 
 from src.config import (
-    TIME_COL,
-    STATUS_COL,
-    RAW_CSV,
     SENSOR_COLS,
     ENGINEERED_NUMERIC_COLS,
     TARGET,
+    HORIZON_MIN,
 )
 
-from src.extract import ensure_dataset, extract_csv, validate_raw_frame
+from src.extract import extract_csv, extract_frame, load_from_api, SOURCE_FILE_COL
 from src.clean import clean_data
-from src.schemas import validate_dataframe
+from src.schemas import validate_raw_dataframe, validate_dataframe, combine_rejections
 from src.features import engineer_features
 from src import eda
 from src.load import load_to_db
 
 
 def run_pipeline(
-    source=RAW_CSV,
+    source=None,
     save=True,
     inject_noise=False,
     noise_level=1.0,
     make_figs=True,
-    raw_df=None,
-    trim_after=None,
+    file_count=5,
 ):
     """
     Full ETL + EDA pipeline on the backend pump dataset.
 
     Args:
-        source:       path of sensor.csv (default: data/raw/sensor.csv)
+        source:       None (default) = read a chronological parquet batch through
+                      the FastAPI service; or a path to a CSV file for offline runs.
+        file_count:   number of consecutive chronological parquet partitions (1..24).
         save:         write plots, processed CSV and SQLite DB to disk.
         inject_noise: DEMO ONLY - corrupt the raw data so cleaning has visible work to do.
         noise_level:  multiplier for the injected noise.
         make_figs:    build the matplotlib figures (the Streamlit app builds them
                       on demand instead, so it passes False).
-        raw_df:       A DataFrame already extracted by another source. When provided, the CSV is not read.
-        trim_after:   Timestamp of the last row in the requested extraction window. Any supplied
-                      look-ahead rows are used to build the 24-hour early-warning target,
-                      then removed after cleaning so they are not included in the output.
     """
 
     # ========================================================
     # 1. EXTRACT
     # ========================================================
 
-    if raw_df is not None:
-        raw = validate_raw_frame(raw_df, inject_noise=inject_noise, noise_level=noise_level)
-    else:
-        if source == RAW_CSV:
-            source = ensure_dataset(RAW_CSV)
+    if source is None:
+        frame = load_from_api(file_count=file_count)
+        batch = frame.attrs["batch"]
+        extracted = extract_frame(frame, inject_noise=inject_noise, noise_level=noise_level)
 
+        # The following partition is fetched only to label the final rows of
+        # this batch correctly. It is excluded from cleaning outputs and EDA.
+        trim_after = batch.get("end_timestamp")
+        if trim_after and not batch.get("context_files"):
+            # At the end of the complete source there is no following partition.
+            # Exclude the final horizon because its future label is unknowable.
+            trim_after = (
+                pd.to_datetime(trim_after) - pd.Timedelta(minutes=HORIZON_MIN)
+            ).isoformat()
+        batch["analysis_end_timestamp"] = trim_after
+
+        if trim_after:
+            parsed_times = pd.to_datetime(extracted["timestamp"], errors="coerce")
+            raw = extracted.loc[parsed_times <= pd.to_datetime(trim_after)].copy()
+            raw = raw.reset_index(drop=True)
+        else:
+            raw = extracted.copy()
+    else:
+        batch = {"loaded": [], "all": []}
         raw = extract_csv(source, inject_noise=inject_noise, noise_level=noise_level)
 
-    # Keep the original extraction for target construction. If look-ahead rows
-    # were supplied, they are context only and must not appear in EDA or outputs.
-    raw_with_context = raw
-
-    if trim_after is not None:
-        cutoff = pd.Timestamp(trim_after)
-        if pd.isna(cutoff):
-            raise ValueError("trim_after must be a valid timestamp.")
-
-        timestamps = pd.to_datetime(raw[TIME_COL], errors="coerce")
-        in_window = timestamps <= cutoff
-        if not in_window.any():
-            raise ValueError(
-                "trim_after does not include any rows from the extracted dataset."
-            )
-        raw = raw.loc[in_window].reset_index(drop=True)
-
     # ========================================================
-    # 2. EDA BEFORE CLEANING (requested window only)
+    # 2. EDA BEFORE CLEANING
     # ========================================================
 
     before_figs = {}
@@ -91,37 +87,42 @@ def run_pipeline(
         }
 
     # ========================================================
-    # 3. CLEANING
+    # 3. PYDANTIC VALIDATION OF THE INPUT (bad rows quarantined)
     # ========================================================
 
-    # Build the early-warning target with look-ahead context, then trim context
-    # rows so only records from the requested window move to validation/features.
-    clean, report = clean_data(raw_with_context)
+    validation_input = extracted if source is None else raw
+    raw_valid, rejected_raw = validate_raw_dataframe(validation_input)
 
-    if trim_after is not None:
-        before = len(clean)
-        clean = clean[clean[TIME_COL] <= cutoff].reset_index(drop=True)
-        trimmed = before - len(clean)
-
-        report["context_rows_trimmed"] = trimmed
-        report["rows_in"] = len(raw)
-        report["rows_out"] = len(clean)
-        report["rows_removed_total"] = report["rows_in"] - report["rows_out"]
-        report["broken_events"] = int((clean[STATUS_COL] == "BROKEN").sum())
-        report["target_distribution"] = {
-            int(k): int(v) for k, v in clean[TARGET].value_counts().items()
-        }
+    # the file name was only needed for the quarantine table, not for the analysis
+    raw_valid = raw_valid.drop(columns=[SOURCE_FILE_COL], errors="ignore")
 
     # ========================================================
-    # 4. PYDANTIC VALIDATION (bad rows are quarantined)
+    # 4. CLEANING
     # ========================================================
 
-    valid, rejected = validate_dataframe(clean)
-
-    report["pydantic_rejected_rows"] = rejected.attrs.get("total_rejected", len(rejected))
+    clean, report = clean_data(
+        raw_valid,
+        trim_after=batch.get("analysis_end_timestamp") if source is None else None,
+    )
 
     # ========================================================
-    # 5. FEATURE ENGINEERING
+    # 5. PYDANTIC VALIDATION OF THE CLEANED OUTPUT
+    # ========================================================
+
+    valid, rejected_clean = validate_dataframe(clean)
+
+    rejected = combine_rejections(rejected_raw, rejected_clean)
+
+    report["pydantic_rejected_rows"] = rejected.attrs["total_rejected"]
+    report["rejected_at_input"] = rejected_raw.attrs.get("total_rejected", len(rejected_raw))
+    report["rejected_after_cleaning"] = rejected_clean.attrs.get("total_rejected", len(rejected_clean))
+
+    report["files_loaded"] = ", ".join(batch["loaded"])
+    report["lookahead_context_files"] = ", ".join(batch.get("context_files", []))
+    report["lookahead_context_rows_extracted"] = int(batch.get("context_rows_extracted", 0))
+
+    # ========================================================
+    # 6. FEATURE ENGINEERING
     # ========================================================
 
     final, scale_stats = engineer_features(valid)
@@ -129,7 +130,7 @@ def run_pipeline(
     top_sensors = eda.top_correlated(final, 14)
 
     # ========================================================
-    # 6. EDA AFTER CLEANING
+    # 7. EDA AFTER CLEANING
     # ========================================================
 
     after_figs = {}
@@ -157,18 +158,19 @@ def run_pipeline(
         }
 
     # ========================================================
-    # 7. LOAD
+    # 8. LOAD
     # ========================================================
 
     if save:
         load_to_db(final)
 
     # ========================================================
-    # 8. RETURN COMPLETE RESULT
+    # 9. RETURN COMPLETE RESULT
     # ========================================================
 
     return {
         "raw": raw,
+        "batch": batch,
         "clean": valid,
         "final": final,
         "report": report,

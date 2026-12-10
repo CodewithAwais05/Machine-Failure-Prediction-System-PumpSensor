@@ -4,12 +4,18 @@ from pathlib import Path
 # ============================================================
 # PROJECT PATHS
 # ============================================================
-# The dataset lives in the backend:  <project>/data/raw/sensor.csv
-# (Kaggle: nphantawee/pump-sensor-data). Nothing is uploaded in the app.
+# Source of truth at run time: the FastAPI service, which serves the 25
+# chronological Parquet partitions in data/raw/ (sensor_part_01..25.parquet).
+# They were created from the Kaggle pump-sensor dataset.
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 RAW_CSV = BASE_DIR / "data" / "raw" / "sensor.csv"
+
+PARQUET_DIR = BASE_DIR / "data" / "raw"
+
+# rows per parquet row group: the API reads only the groups it needs for a page
+PARQUET_ROW_GROUP_ROWS = 10_000
 
 PROCESSED_CSV = BASE_DIR / "data" / "processed" / "clean_features.csv"
 

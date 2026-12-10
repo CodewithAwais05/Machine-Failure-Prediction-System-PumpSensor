@@ -1,11 +1,11 @@
 """
 Dashboard design system for the Streamlit app  -  5 switchable themes.
 
-  maroon_night      dark   brand maroon (default)
-  cobalt_midnight   dark   deep navy + electric blue
-  graphite_emerald  dark   charcoal + emerald
-  maroon_light      light  warm white + maroon
-  arctic_light      light  cool white + cobalt
+  ion      dark   brand maroon (default)
+  plasma   dark   deep navy + electric blue
+  reactor  dark   charcoal + emerald
+  holo      light  warm white + maroon
+  arctic      light  cool white + cobalt
 
 How it works
   * every colour is a CSS variable (--pf-*) written to :root for the chosen theme, so a theme
@@ -34,21 +34,21 @@ import streamlit.components.v1 as components
 from src.eda import THEMES
 
 # primaryColor written in .streamlit/config.toml - used to hue-shift native sliders/toggles
-BASE_PRIMARY = "#C65A7D"
+BASE_PRIMARY = "#22D3EE"
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 GSAP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
 
-DEFAULT_THEME = "maroon_night"
+DEFAULT_THEME = "ion"
 
-THEME_ORDER = ["maroon_night", "cobalt_midnight", "graphite_emerald", "maroon_light", "arctic_light"]
+THEME_ORDER = ["ion", "plasma", "reactor", "holo", "arctic"]
 
 LABELS = {
-    "maroon_night": "Maroon Night",
-    "cobalt_midnight": "Cobalt Midnight",
-    "graphite_emerald": "Graphite Emerald",
-    "maroon_light": "Maroon Light",
-    "arctic_light": "Arctic Light",
+    "ion": "Ion Core",
+    "plasma": "Plasma",
+    "reactor": "Reactor",
+    "holo": "Holo Light",
+    "arctic": "Arctic Light",
 }
 
 _DARK_STATUS = {
@@ -63,39 +63,39 @@ _LIGHT_STATUS = {
 }
 
 PALETTES = {
-    "maroon_night": {
+    "ion": {
         "mode": "dark",
-        "bg": "#141218", "card": "#1F1B25", "border": "#342E3C", "input": "#2A2531",
-        "fg": "#ECE8F0", "muted": "#A39DAE",
-        "brand": "#6B1E33", "brand_hi": "#8A2A47", "accent": "#C65A7D",
+        "bg": "#050814", "card": "#0B1124", "border": "#1C2A4A", "input": "#111A33",
+        "fg": "#E8F1FF", "muted": "#8C9BBE",
+        "brand": "#1B4DDB", "brand_hi": "#0E7490", "accent": "#22D3EE",
         **_DARK_STATUS,
     },
-    "cobalt_midnight": {
+    "plasma": {
         "mode": "dark",
-        "bg": "#0B1220", "card": "#111A2C", "border": "#22304A", "input": "#172238",
+        "bg": "#0A0616", "card": "#130C26", "border": "#2D1F52", "input": "#1B1235",
         "fg": "#E6EDF7", "muted": "#8FA0BC",
-        "brand": "#1D4ED8", "brand_hi": "#3B82F6", "accent": "#5BB8FF",
+        "brand": "#6D28D9", "brand_hi": "#A21CAF", "accent": "#C084FC",
         "ok_bg": "#0E3327", "ok_fg": "#6EE7B7",
         "warn_bg": "#33290F", "warn_fg": "#FBBF24",
         "bad_bg": "#3A1620", "bad_fg": "#FDA4AF",
     },
-    "graphite_emerald": {
+    "reactor": {
         "mode": "dark",
-        "bg": "#0F1412", "card": "#161D1A", "border": "#26332E", "input": "#1D2723",
+        "bg": "#0D0906", "card": "#18110B", "border": "#3A2A18", "input": "#22180E",
         "fg": "#E6EFEA", "muted": "#8FA39A",
-        "brand": "#0F7B5F", "brand_hi": "#15A07C", "accent": "#3DDC97",
+        "brand": "#B45309", "brand_hi": "#C2410C", "accent": "#FFB020",
         "ok_bg": "#10382B", "ok_fg": "#5EEAB4",
         "warn_bg": "#3A2F10", "warn_fg": "#F5C451",
         "bad_bg": "#3C1A1A", "bad_fg": "#FCA5A5",
     },
-    "maroon_light": {
+    "holo": {
         "mode": "light",
         "bg": "#F7F4F6", "card": "#FFFFFF", "border": "#E6E8EC", "input": "#F6F1F3",
         "fg": "#1B1B22", "muted": "#5E6370",
         "brand": "#6B1E33", "brand_hi": "#8A2A47", "accent": "#A02C4D",
         **_LIGHT_STATUS,
     },
-    "arctic_light": {
+    "arctic": {
         "mode": "light",
         "bg": "#F3F6FB", "card": "#FFFFFF", "border": "#DDE5F0", "input": "#EEF3FA",
         "fg": "#0F1B2D", "muted": "#566783",
@@ -105,7 +105,7 @@ PALETTES = {
 }
 
 # kept so old code that imported MAROON keeps working
-MAROON = PALETTES["maroon_night"]["brand"]
+MAROON = PALETTES["ion"]["brand"]
 
 
 # ============================================================
@@ -116,7 +116,7 @@ def resolve(theme) -> str:
     """Accepts a theme key, or the old bool (True = dark) and returns a valid theme key."""
 
     if isinstance(theme, bool):
-        return "maroon_night" if theme else "maroon_light"
+        return "ion" if theme else "holo"
 
     return theme if theme in PALETTES else DEFAULT_THEME
 
@@ -165,7 +165,7 @@ def _root_vars(name: str) -> str:
 # ============================================================
 
 _CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 @property --glow { syntax: '<number>'; inherits: false; initial-value: 0; }
 
 @keyframes pfRise   { from { opacity: 0; transform: translateY(16px) scale(.99); } to { opacity: 1; transform: none; } }
@@ -189,9 +189,9 @@ _CSS = """
 html, [data-testid="stMain"] { scroll-behavior: smooth; }
 .stApp { isolation: isolate; background: var(--pf-bg); color: var(--pf-fg); transition: background-color .6s ease, color .4s ease; }
 html, body, .stApp, [data-testid="stMarkdownContainer"], label, button, input, textarea, select, [data-baseweb] {
-    font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
-.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6 { font-family: 'Sora', 'Manrope', system-ui, sans-serif; letter-spacing: -.01em; }
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6 { font-family: 'Chakra Petch', 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: -.01em; }
 .stApp::before {
     content: ""; position: fixed; inset: -20vmax; z-index: -2; pointer-events: none; will-change: transform;
     background:
@@ -249,10 +249,10 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
     background: linear-gradient(140deg, var(--pf-brand), var(--pf-accent)); box-shadow: 0 10px 22px -10px rgba(var(--pf-acc-rgb), .9);
 }
 .pf-mark svg { width: 28px; height: 28px; color: #fff !important; animation: pfSpin 24s linear infinite; }
-.pf-brand-t { font-family: 'Sora', sans-serif; font-size: 1.02rem; font-weight: 600; line-height: 1.25; color: var(--pf-fg) !important; }
+.pf-brand-t { font-family: 'Chakra Petch', sans-serif; font-size: 1.02rem; font-weight: 600; line-height: 1.25; color: var(--pf-fg) !important; }
 .pf-brand-s { display: flex; align-items: center; gap: .45rem; margin-top: .3rem; font-size: .74rem; color: var(--pf-muted) !important; }
 .pf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pf-ok-fg); animation: pfPulse 2.2s ease-out infinite; }
-.pf-side-h { font-family: 'Sora', sans-serif; font-size: .98rem; font-weight: 600; margin: .3rem 0 .6rem; color: var(--pf-fg) !important; }
+.pf-side-h { font-family: 'Chakra Petch', sans-serif; font-size: .98rem; font-weight: 600; margin: .3rem 0 .6rem; color: var(--pf-fg) !important; }
 .pf-side-p { font-size: .85rem; color: var(--pf-muted) !important; line-height: 1.7; }
 .pf-swatches { display: flex; gap: .4rem; margin: .5rem 0 .2rem; }
 .pf-swatches i { flex: 1; height: 22px; border-radius: 7px; border: 1px solid rgba(var(--pf-fg-rgb), .18); transition: transform .3s cubic-bezier(.2,.8,.2,1); animation: pfRise .6s cubic-bezier(.16,1,.3,1) backwards; }
@@ -369,7 +369,7 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
 .pf-banner .l { display: flex; align-items: center; gap: 1rem; }
 .pf-banner .mark { width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(6px); }
 .pf-banner .mark svg { width: 30px; height: 30px; color: #fff !important; animation: pfSpin 24s linear infinite; }
-.pf-banner .t { font-family: 'Sora', sans-serif; font-size: 1.6rem; font-weight: 700; color: #FFFFFF !important; letter-spacing: -.02em; line-height: 1.15; }
+.pf-banner .t { font-family: 'Chakra Petch', sans-serif; font-size: 1.6rem; font-weight: 700; color: #FFFFFF !important; letter-spacing: -.02em; line-height: 1.15; }
 .pf-banner .sub { margin-top: .3rem; font-size: .84rem; color: rgba(255,255,255,.82) !important; }
 .pf-banner .r { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
 .pf-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .38rem .85rem; border-radius: 999px; font-size: .8rem; font-weight: 600; color: #FFFFFF !important; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(6px); }
@@ -385,7 +385,7 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
 .pf-kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; transform-origin: left; background: linear-gradient(90deg, var(--pf-brand-hi), var(--pf-accent)); animation: pfGrow 1s .25s cubic-bezier(.16,1,.3,1) backwards; }
 .pf-kpi:hover { --glow: 1; transform: translateY(-5px); border-color: rgba(var(--pf-acc-rgb), .55); box-shadow: 0 26px 40px -28px rgba(var(--pf-acc-rgb), 1); }
 .pf-kpi .l { font-size: .86rem; font-weight: 600; color: var(--pf-muted) !important; }
-.pf-kpi .v { font-family: 'Sora', sans-serif; font-size: 2.05rem; font-weight: 600; color: var(--pf-fg) !important; line-height: 1.35; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.pf-kpi .v { font-family: 'Chakra Petch', sans-serif; font-size: 2.05rem; font-weight: 600; color: var(--pf-fg) !important; line-height: 1.35; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 .pf-kpi .s { font-size: .76rem; color: var(--pf-muted) !important; }
 
 /* ============ panels (st.container(key="panel_...")) ============ */
@@ -401,7 +401,7 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
 .st-key-panel_signal, .st-key-panel_data { --d: .24s; }
 .st-key-panel_corr, .st-key-panel_rejected { --d: .32s; }
 [class*="st-key-inner"] { border: 1px solid var(--pf-border); border-radius: 12px; padding: 1rem 1.1rem; background: rgba(var(--pf-fg-rgb), .02); }
-.pf-title { display: flex; align-items: center; gap: .65rem; font-family: 'Sora', sans-serif; font-size: 1.08rem; font-weight: 600; margin: 0 0 .8rem; color: var(--pf-fg) !important; }
+.pf-title { display: flex; align-items: center; gap: .65rem; font-family: 'Chakra Petch', sans-serif; font-size: 1.08rem; font-weight: 600; margin: 0 0 .8rem; color: var(--pf-fg) !important; }
 .pf-title::before { content: ""; width: 4px; height: 1.15em; border-radius: 4px; background: linear-gradient(180deg, var(--pf-accent), var(--pf-brand-hi)); transform-origin: top; animation: pfGrow .8s .3s cubic-bezier(.16,1,.3,1) backwards; }
 
 /* ============ images, tables, expanders, alerts ============ */
@@ -434,7 +434,7 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
     animation: pfRise .7s cubic-bezier(.16,1,.3,1) backwards;
 }
 .pf-result.nogauge { grid-template-columns: 1fr; }
-.pf-result .h { font-family: 'Sora', sans-serif; font-size: 1.18rem; font-weight: 600; line-height: 1.3; }
+.pf-result .h { font-family: 'Chakra Petch', sans-serif; font-size: 1.18rem; font-weight: 600; line-height: 1.3; }
 .pf-result .d { font-size: .86rem; margin-top: .35rem; opacity: .92; line-height: 1.6; }
 .pf-result.ok   { background: linear-gradient(120deg, var(--pf-ok-bg), var(--pf-card));   color: var(--pf-ok-fg); }
 .pf-result.warn { background: linear-gradient(120deg, var(--pf-warn-bg), var(--pf-card)); color: var(--pf-warn-fg); }
@@ -446,7 +446,7 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
 .pf-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .pf-gauge .trk { fill: none; stroke: currentColor; stroke-opacity: .16; stroke-width: 9; }
 .pf-gauge .val { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; filter: drop-shadow(0 0 6px currentColor); animation: pfRing 1.5s .15s cubic-bezier(.22,1,.36,1) backwards; }
-.pf-gauge .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Sora', sans-serif; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-gauge .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Chakra Petch', sans-serif; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ============ motion layer: progress bar, cursor ring, glossary, page rail ============ */
 #pf-bar { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 1000000; pointer-events: none; transform: scaleX(0); transform-origin: left;
@@ -466,22 +466,39 @@ code { color: var(--pf-ok-fg) !important; background: rgba(var(--pf-acc-rgb), .1
     position: fixed; left: 50%; bottom: 28px; width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 90px); overflow-y: auto;
     transform: translateX(-50%); z-index: 1000001; display: none; padding: 1.4rem 1.5rem;
     background: var(--pf-card); border: 1px solid var(--pf-accent); border-radius: 20px;
-    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(var(--pf-acc-rgb), .15); color: var(--pf-muted); font-family: 'Manrope', system-ui, sans-serif;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(var(--pf-acc-rgb), .15); color: var(--pf-muted); font-family: 'IBM Plex Sans', system-ui, sans-serif;
 }
-#term-pop h3 { margin: 0 2rem .7rem 0; font-family: 'Sora', sans-serif; font-size: 1.35rem; font-weight: 600; color: var(--pf-fg); letter-spacing: -.02em; }
-#term-pop h5 { margin: .8rem 0 .15rem; font-family: 'Sora', sans-serif; font-size: .68rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--pf-accent); }
+#term-pop h3 { margin: 0 2rem .7rem 0; font-family: 'Chakra Petch', sans-serif; font-size: 1.35rem; font-weight: 600; color: var(--pf-fg); letter-spacing: -.02em; }
+#term-pop h5 { margin: .8rem 0 .15rem; font-family: 'Chakra Petch', sans-serif; font-size: .68rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--pf-accent); }
 #term-pop p { margin: 0; font-size: .95rem; line-height: 1.6; color: var(--pf-fg); opacity: .9; }
 #term-pop button { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--pf-border); background: none; color: var(--pf-fg); font-size: 18px; line-height: 1; cursor: pointer; transition: border-color .2s ease, color .2s ease; }
 #term-pop button:hover { border-color: var(--pf-accent); color: var(--pf-accent); }
 
 .pf-flow { margin: .9rem 0 .3rem; animation: pfFade .6s ease backwards; }
-.pf-flow-t { display: flex; align-items: baseline; gap: .6rem; font-family: 'Sora', sans-serif; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--pf-muted); margin-bottom: .55rem; }
+.pf-flow-t { display: flex; align-items: baseline; gap: .6rem; font-family: 'Chakra Petch', sans-serif; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--pf-muted); margin-bottom: .55rem; }
 .pf-flow-t b { color: var(--pf-accent); font-weight: 600; }
 .pf-flow-b { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .pf-flow-b i { position: relative; display: block; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(var(--pf-fg-rgb), .12); }
 .pf-flow-b i::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); border-radius: inherit; background: linear-gradient(90deg, var(--pf-brand-hi), var(--pf-accent)); }
 .pf-flow-b i.on::after { animation: pfFill .7s calc(var(--i) * .09s) var(--pf-ease) forwards; }
 .pf-flow-b i.cur::after { box-shadow: 0 0 10px rgba(var(--pf-acc-rgb), .8); }
+
+
+/* ============ HUD layer ============ */
+@keyframes pfFloor { to { background-position: 0 46px, 46px 0; } }
+@keyframes pfCell  { from { opacity: 0; transform: scaleY(.15); } }
+.stApp::after { animation: pfFloor 9s linear infinite; }
+[class*="st-key-panel"], .pf-kpi, .pf-banner { border-radius: 4px; }
+[class*="st-key-panel"] { backdrop-filter: blur(10px); }
+[class*="st-key-panel"]::before, [class*="st-key-panel"]::after { content: ""; position: absolute; width: 18px; height: 18px; pointer-events: none; border: 2px solid var(--pf-accent); transition: width .45s var(--pf-ease), height .45s var(--pf-ease); }
+[class*="st-key-panel"]::before { left: -1px; top: -1px; border-width: 2px 0 0 2px; }
+[class*="st-key-panel"]::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; }
+[class*="st-key-panel"]:hover::before, [class*="st-key-panel"]:hover::after { width: 46px; height: 46px; }
+.pf-strip { margin: 0 0 1.2rem; }
+.pf-strip p { font-size: .84rem; margin: 0 0 .45rem; color: var(--pf-muted) !important; }
+.pf-strip div { display: flex; gap: 4px; }
+.pf-strip i { flex: 1; height: 22px; background: rgba(var(--pf-fg-rgb), .09); transform: skewX(-18deg); }
+.pf-strip i.on { background: linear-gradient(180deg, var(--pf-accent), var(--pf-brand-hi)); box-shadow: 0 0 14px rgba(var(--pf-acc-rgb), .55); animation: pfCell .6s calc(var(--i) * 35ms) var(--pf-ease) backwards; }
 
 @media (max-width: 900px) {
     .pf-banner { flex-direction: column; align-items: flex-start; padding: 1.1rem 1.2rem; }
@@ -791,3 +808,13 @@ def result_box(level: str, heading: str, detail: str, probability=None, label=No
         f'<div class="d">{html.escape(detail)}</div></div></div>',
         unsafe_allow_html=True,
     )
+
+def batch_strip(all_files, loaded):
+    """One cell per parquet file; lit cells are the ones loaded in this run."""
+    cells = "".join(
+        f'<i class="{"on" if n in loaded else ""}" style="--i:{i}" title="{html.escape(n)}"></i>'
+        for i, n in enumerate(all_files)
+    )
+    used = sum(n in loaded for n in all_files)
+    st.markdown(f'<div class="pf-strip"><p>{used} of {len(all_files)} files in this run</p><div>{cells}</div></div>',
+                unsafe_allow_html=True)

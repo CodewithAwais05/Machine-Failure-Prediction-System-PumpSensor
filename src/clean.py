@@ -50,7 +50,7 @@ def build_target(df: pd.DataFrame) -> pd.Series:
     return pd.Series(flag.astype(int), index=df.index)
 
 
-def clean_data(df: pd.DataFrame):
+def clean_data(df: pd.DataFrame, trim_after=None):
     """
     Clean and validate the pump sensor time series.
 
@@ -60,6 +60,7 @@ def clean_data(df: pd.DataFrame):
     """
 
     df = df.copy()
+    rows_extracted_with_context = len(df)
 
     report = {
         "rows_in": len(df),
@@ -152,7 +153,25 @@ def clean_data(df: pd.DataFrame):
     report["status_counts"] = {k: int(v) for k, v in df[STATUS_COL].value_counts().items()}
 
     # ========================================================
-    # 7. NUMERIC CONVERSION
+    # 7. TARGET (use the following partition as look-ahead context)
+    # ========================================================
+
+    df[TARGET] = build_target(df)
+    context_rows_removed = 0
+    if trim_after is not None:
+        cutoff = pd.to_datetime(trim_after)
+        before_trim = len(df)
+        df = df.loc[df[TIME_COL] <= cutoff].copy().reset_index(drop=True)
+        context_rows_removed = before_trim - len(df)
+
+    report["rows_extracted_with_context"] = int(rows_extracted_with_context)
+    report["lookahead_context_rows_removed"] = int(context_rows_removed)
+    report["rows_in"] = int(len(df))
+    report["status_counts"] = {k: int(v) for k, v in df[STATUS_COL].value_counts().items()}
+    report["broken_events"] = int((df[STATUS_COL] == "BROKEN").sum())
+
+    # ========================================================
+    # 8. NUMERIC CONVERSION
     # ========================================================
 
     conversion_report = {}
@@ -171,10 +190,9 @@ def clean_data(df: pd.DataFrame):
 
     empty = [c for c in SENSOR_COLS if df[c].isna().all()]
 
-    if empty:
-        raise ValueError(
-            f"Sensors {empty} contain no valid values. Add them to DEAD_SENSORS in src/config.py."
-        )
+    # a small batch can miss a sensor completely: hold it at 0 and report it
+    report["empty_in_batch_sensors"] = empty
+    df[empty] = 0.0
 
     # ========================================================
     # 8. SENTINELS / PHYSICALLY IMPOSSIBLE VALUES -> NaN
@@ -201,14 +219,6 @@ def clean_data(df: pd.DataFrame):
 
     report["impossible_values_nulled"] = impossible_report
     report["total_impossible_values"] = sum(impossible_report.values())
-
-    # ========================================================
-    # 9. TARGET
-    # ========================================================
-
-    df[TARGET] = build_target(df)
-
-    report["broken_events"] = int((df[STATUS_COL] == "BROKEN").sum())
 
     # ========================================================
     # 10. OUTLIERS (glitches inside NORMAL operation only)

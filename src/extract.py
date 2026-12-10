@@ -1,122 +1,198 @@
-import os
-import shutil
+"""
+EXTRACT: read the pump data from the FastAPI service.
+
+GET {PUMP_API_BASE_URL}/v1/batch?file_count=5          next chronological batch + look-ahead file
+GET {PUMP_API_BASE_URL}/v1/records?file=&offset=&limit=   one page of rows (JSON)
+Header on every call:  X-API-Key: <PUMP_API_KEY from .env>
+
+The pipeline requests a new contiguous chronological window of partitions on each run.
+It pages through only those selected files. Retries and status codes are handled by
+src/http_client.py.
+
+The one-time Kaggle download (only used by src/convert_to_parquet.py) is kept
+here as download_kaggle_csv().
+"""
+
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+import requests
 
 from src.config import (
-    RAW_CSV,
-    KAGGLE_DATASET,
     REQUIRED_COLS,
     SENSOR_COLS,
     STATUS_COL,
     RANDOM_STATE,
     IQR_MULTIPLIER,
 )
+from src.http_client import ApiError, get_with_retries
+from src.settings import get_settings
+
+PAGE_SIZE = 5000          # the server accepts at most this many rows per call
+SOURCE_FILE_COL = "source_file"
 
 
-def ensure_dataset(path=RAW_CSV) -> Path:
-    """
-    Make sure the pump dataset exists (data/raw/sensor.csv).
+class DatasetAPIError(ApiError):
+    """Kept as a name the rest of the code already uses."""
 
-    1. If the file is already there -> use it.
-    2. Otherwise download it ONCE from Kaggle with `kagglehub`.
-       Credentials are read from the KAGGLE_API_TOKEN environment variable
-       (local: .env file, Streamlit Cloud: Secrets).
-    3. Otherwise raise a clear error that says what went wrong.
-    """
 
-    path = Path(path)
+# ============================================================
+# FASTAPI SOURCE (the pipeline's normal input)
+# ============================================================
 
-    if path.exists():
-        return path
-
-    reason = ""
-
-    if not (os.environ.get("KAGGLE_API_TOKEN") or os.environ.get("KAGGLE_KEY")):
-        reason = (
-            " No Kaggle credentials found: set KAGGLE_API_TOKEN in the .env file "
-            "(local) or in Streamlit Cloud > Settings > Secrets."
+def _api_headers() -> dict:
+    settings = get_settings()
+    if settings.pump_api_key is None or not settings.pump_api_key.get_secret_value().strip():
+        raise DatasetAPIError(
+            "No PUMP_API_KEY found. Add PUMP_API_KEY=<your key> to the .env file "
+            "(see .env.example) or to Streamlit Secrets."
         )
-    else:
-        try:
-            import kagglehub
-
-            folder = Path(kagglehub.dataset_download(KAGGLE_DATASET))
-
-            found = next(folder.rglob("sensor.csv"), None) or next(folder.rglob("*.csv"), None)
-
-            if found is not None:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(found, path)
-                return path
-
-            reason = " The Kaggle download finished but contained no CSV file."
-
-        except Exception as exc:
-            reason = f" Kaggle download failed: {type(exc).__name__}: {exc}"
-
-    raise FileNotFoundError(
-        f"Dataset not found at {path}.{reason} "
-        f"You can also download 'sensor.csv' manually from "
-        f"https://www.kaggle.com/datasets/{KAGGLE_DATASET} and put it in that folder."
-    )
+    return {"X-API-Key": settings.pump_api_key.get_secret_value()}
 
 
-def extract_csv(source=RAW_CSV, inject_noise: bool = False, noise_level: float = 1.0) -> pd.DataFrame:
-    """
-    Read the pump sensor CSV from the backend.
-
-    Args:
-        source: path to sensor.csv (or a file-like object)
-        inject_noise: if True, corrupt a copy of the data on purpose (DEMO ONLY)
-                      so the before/after cleaning plots have something to show.
-        noise_level: multiplier for the amount of injected noise.
-
-    Returns:
-        pd.DataFrame: raw dataframe (index column removed, names stripped).
-    """
-
-    if isinstance(source, (str, Path)):
-        source = Path(source)
-
-        if not source.exists():
-            raise FileNotFoundError(f"CSV file not found: {source}")
+def check_api_status(session=None) -> dict:
+    """Check API reachability and whether the configured key can access protected routes."""
+    base = get_settings().pump_api_base_url.rstrip("/")
+    session = session or requests.Session()
 
     try:
-        df = pd.read_csv(source)
-    except Exception as exc:
-        raise ValueError(f"Unable to read CSV file: {exc}") from exc
+        health = session.get(f"{base}/health", timeout=(3, 5))
+        if health.status_code != 200:
+            return {
+                "reachable": False, "authenticated": False,
+                "message": f"Health endpoint returned HTTP {health.status_code}.",
+                "files_available": 0,
+            }
 
-    return validate_raw_frame(df, inject_noise=inject_noise, noise_level=noise_level)
+        try:
+            headers = _api_headers()
+        except DatasetAPIError as exc:
+            return {
+                "reachable": True, "authenticated": False,
+                "message": str(exc), "files_available": 0,
+            }
+
+        protected = session.get(f"{base}/v1/files", headers=headers, timeout=(3, 10))
+        if protected.status_code != 200:
+            return {
+                "reachable": True, "authenticated": False,
+                "message": f"Protected API route returned HTTP {protected.status_code}.",
+                "files_available": 0,
+            }
+
+        return {
+            "reachable": True, "authenticated": True,
+            "message": "API online; API key accepted.",
+            "files_available": len(protected.json().get("files", [])),
+        }
+    except requests.RequestException as exc:
+        return {
+            "reachable": False, "authenticated": False,
+            "message": f"API is unreachable: {exc.__class__.__name__}.",
+            "files_available": 0,
+        }
 
 
-def validate_raw_frame(df: pd.DataFrame, inject_noise: bool = False, noise_level: float = 1.0) -> pd.DataFrame:
-    """
-    Shared validation entry point for raw data, whether loaded from a CSV file or supplied in memory.
+def load_from_api(session=None, file_count=5) -> pd.DataFrame:
+    """Fetch one contiguous chronological batch from the authenticated API."""
+    base = get_settings().pump_api_base_url.rstrip("/")
+    session = session or requests.Session()
+    headers = _api_headers()
+    started_at = datetime.now(timezone.utc)
 
-    Strips column names, removes the unnamed index column, verifies that every
-    expected column exists and optionally injects the demo noise.
-    """
+    batch = get_with_retries(
+        session, f"{base}/v1/batch", headers=headers, describe="pick chronological batch",
+        params={"file_count": file_count},
+    ).json()
+    files = batch.get("files", [])
+    lookahead_file = batch.get("lookahead_file")
+    if not files:
+        raise DatasetAPIError("The API has no parquet files. Put them in data/raw/.")
+
+    selected_names = [f["name"] for f in files]
+    files_to_read = files + ([lookahead_file] if lookahead_file else [])
+
+    frames = []
+    for info in files_to_read:
+        name = info["name"]
+        offset = 0
+        pieces = []
+        while True:
+            page = get_with_retries(
+                session,
+                f"{base}/v1/records",
+                headers=headers,
+                params={"file": name, "offset": offset, "limit": PAGE_SIZE},
+                describe=f"read page of {name}",
+            ).json()
+
+            rows = page["records"]
+            if not rows:
+                break
+            pieces.append(pd.DataFrame(rows))
+            offset += len(rows)
+            if offset >= page["total"]:
+                break
+
+        if pieces:
+            frame = pd.concat(pieces, ignore_index=True)
+            frame[SOURCE_FILE_COL] = name
+            frames.append(frame)
+
+    if not frames:
+        raise DatasetAPIError("The API returned no rows.")
+
+    out = pd.concat(frames, ignore_index=True)
+    if "timestamp" in out.columns:
+        out = out.sort_values("timestamp", kind="stable").reset_index(drop=True)
+
+    selected_mask = out[SOURCE_FILE_COL].isin(selected_names)
+    selected_timestamps = (
+        pd.to_datetime(out.loc[selected_mask, "timestamp"], errors="coerce")
+        if "timestamp" in out else pd.Series(dtype="datetime64[ns]")
+    )
+    start_time = selected_timestamps.min() if not selected_timestamps.empty else pd.NaT
+    end_time = selected_timestamps.max() if not selected_timestamps.empty else pd.NaT
+    batch_meta = {
+        "run_id": uuid4().hex[:12],
+        "started_at": started_at.isoformat(timespec="seconds"),
+        "batch_number": batch.get("batch_number"),
+        "start_index": batch.get("start_index"),
+        "file_count": len(files),
+        "loaded": selected_names,
+        "context_files": [lookahead_file["name"]] if lookahead_file else [],
+        "all": batch.get("all_files", []),
+        "rows_extracted": int(len(out)),
+        "rows_selected": int(selected_mask.sum()),
+        "context_rows_extracted": int((~selected_mask).sum()),
+        "start_timestamp": start_time.isoformat() if pd.notna(start_time) else None,
+        "end_timestamp": end_time.isoformat() if pd.notna(end_time) else None,
+    }
+    out.attrs["batch"] = batch_meta
+    return out
+
+
+# ============================================================
+# FRAME CHECKS (shared by CSV and API input)
+# ============================================================
+
+def extract_frame(df: pd.DataFrame, inject_noise: bool = False, noise_level: float = 1.0) -> pd.DataFrame:
+    """Column checks and optional demo noise, applied to any raw frame."""
 
     if df.empty:
-        raise ValueError("The extracted data is empty.")
+        raise ValueError("The input has no rows.")
 
     df = df.copy()
     df.columns = df.columns.astype(str).str.strip()
-
-    duplicate_columns = df.columns[df.columns.duplicated()].unique().tolist()
-    if duplicate_columns:
-        raise ValueError(f"Raw data contains duplicate column names: {duplicate_columns}")
-
-    # the Kaggle file starts with an unnamed running index column
     df = df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
 
     missing = [c for c in REQUIRED_COLS if c not in df.columns]
-
     if missing:
-        raise ValueError(f"Data is missing expected columns: {missing}")
+        raise ValueError(f"Input is missing expected columns: {missing}")
 
     if inject_noise:
         df = inject_demo_noise(df, level=noise_level)
@@ -124,18 +200,16 @@ def validate_raw_frame(df: pd.DataFrame, inject_noise: bool = False, noise_level
     return df
 
 
+def extract_csv(source, inject_noise: bool = False, noise_level: float = 1.0) -> pd.DataFrame:
+    """Read a CSV file (offline checks)."""
+    return extract_frame(pd.read_csv(source), inject_noise, noise_level)
+
+
 def inject_demo_noise(df: pd.DataFrame, level: float = 1.0, seed: int = RANDOM_STATE) -> pd.DataFrame:
     """
     DEMO ONLY - corrupt a copy of the data the way real sensors fail:
-
-    * random dropouts (NaN)
-    * extreme spikes (caught by the IQR fence)
-    * sentinel value -999 (caught by the sentinel check)
-    * messy machine_status text (case / spaces)
-    * duplicated rows
-
-    Only NORMAL rows are corrupted, so the 7 BROKEN rows and the recovery
-    phase stay untouched.
+    dropouts (NaN), extreme spikes, sentinel -999, messy status text, duplicate rows.
+    Only NORMAL rows are corrupted, so the BROKEN rows and recovery phases stay untouched.
     """
 
     rng = np.random.default_rng(seed)
