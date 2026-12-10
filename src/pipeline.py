@@ -54,8 +54,25 @@ def run_pipeline(
 
         raw = extract_csv(source, inject_noise=inject_noise, noise_level=noise_level)
 
+    # Keep the original extraction for target construction. If look-ahead rows
+    # were supplied, they are context only and must not appear in EDA or outputs.
+    raw_with_context = raw
+
+    if trim_after is not None:
+        cutoff = pd.Timestamp(trim_after)
+        if pd.isna(cutoff):
+            raise ValueError("trim_after must be a valid timestamp.")
+
+        timestamps = pd.to_datetime(raw[TIME_COL], errors="coerce")
+        in_window = timestamps <= cutoff
+        if not in_window.any():
+            raise ValueError(
+                "trim_after does not include any rows from the extracted dataset."
+            )
+        raw = raw.loc[in_window].reset_index(drop=True)
+
     # ========================================================
-    # 2. EDA BEFORE CLEANING
+    # 2. EDA BEFORE CLEANING (requested window only)
     # ========================================================
 
     before_figs = {}
@@ -77,15 +94,8 @@ def run_pipeline(
     # 3. CLEANING
     # ========================================================
 
-    raw_with_context = raw
-
-    if trim_after is not None:
-        cutoff = pd.Timestamp(trim_after)
-        in_window = pd.to_datetime(raw[TIME_COL], errors="coerce") <= cutoff
-        raw = raw.loc[in_window].reset_index(drop=True)
-
-    # the target (breakdown within the next HORIZON_MIN minutes) is built on the
-    # extraction INCLUDING the look-ahead rows, so labels near the window end are correct
+    # Build the early-warning target with look-ahead context, then trim context
+    # rows so only records from the requested window move to validation/features.
     clean, report = clean_data(raw_with_context)
 
     if trim_after is not None:
