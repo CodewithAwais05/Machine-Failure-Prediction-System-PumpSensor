@@ -1,13 +1,20 @@
-# --- data / ML pipeline (src/ code, unchanged) ---
+# --- data / ML pipeline ---
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.4
-pydantic>=2.6
 matplotlib>=3.8
+pyarrow>=16.0          # parquet read / write
 
-# --- dataset download (uses KAGGLE_API_TOKEN) ---
-kagglehub>=1.0
-python-dotenv>=1.0
+# --- configuration and validation ---
+pydantic>=2.6
+pydantic-settings>=2.2
 
-# --- web app (replaces fastapi / uvicorn / React) ---
+# --- FastAPI service (serves the parquet files) ---
+fastapi>=0.110
+uvicorn>=0.29
+
+# --- HTTP client (pipeline -> API,) ---
+requests>=2.31
+
+# --- web app ---
 streamlit>=1.50

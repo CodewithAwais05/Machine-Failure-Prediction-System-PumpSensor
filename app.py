@@ -1,11 +1,12 @@
 """
 Pump Failure Prediction Dashboard - Streamlit app.
 
-Run locally:   streamlit run app.py
-Deploy:        Streamlit Community Cloud (main file = app.py, add KAGGLE_API_TOKEN to Secrets)
+Run locally:   uvicorn api.main:app --port 8000   (terminal 1)
+               streamlit run app.py               (terminal 2)
+Deploy:        Streamlit Community Cloud (main file = app.py); add PUMP_API_KEY and
+               PUMP_API_BASE_URL to Secrets. The API must be reachable from the internet.
 
-The ETL pipeline in src/ is used unchanged. The dataset is read from
-data/raw/sensor.csv and downloaded from Kaggle on the first run if missing.
+Each run extracts the next contiguous chronological Parquet batch through FastAPI.
 """
 
 import io
@@ -19,7 +20,6 @@ matplotlib.use("Agg" )
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
-from dotenv import load_dotenv
 
 # must be the first Streamlit command
 st.set_page_config(
@@ -30,11 +30,9 @@ st.set_page_config(
 )
 
 # ------------------------------------------------------------
-# Kaggle credentials: .env (local)  or  st.secrets (Streamlit Cloud)
+# API keys: .env (local)  or  st.secrets (Streamlit Cloud)
 # ------------------------------------------------------------
-load_dotenv()
-
-for _key in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY"):
+for _key in ("PUMP_API_KEY", "PUMP_API_BASE_URL"):
     try:
         if not os.environ.get(_key) and _key in st.secrets:
             os.environ[_key] = str(st.secrets[_key])
@@ -51,8 +49,8 @@ from src.config import (  # noqa: E402
     TARGET,
     TIME_COL,
 )
-from src.extract import ensure_dataset  # noqa: E402
 from src.model import predict_risk, train_risk_model  # noqa: E402
+from src.extract import check_api_status  # noqa: E402
 from src.pipeline import run_pipeline  # noqa: E402
 
 TITLE = "Pump Failure Prediction Dashboard"
@@ -80,24 +78,6 @@ def chart(fig, name: str):
 # CACHED HEAVY WORK
 # ============================================================
 
-@st.cache_resource(show_spinner=False, max_entries=1)
-def get_result(inject: bool, level: float):
-    path = ensure_dataset()
-
-    return run_pipeline(
-        source=str(path),
-        save=False,
-        inject_noise=inject,
-        noise_level=level,
-        make_figs=False,
-    )
-
-
-@st.cache_resource(show_spinner=False, max_entries=1)
-def get_bundle(inject: bool, level: float, _res):
-    return train_risk_model(_res["final"], _res["scale_stats"])
-
-
 # ============================================================
 # THEME + SIDEBAR
 # ============================================================
@@ -114,7 +94,10 @@ if st.session_state.get("_theme_seen", THEME) != THEME:
 st.session_state["_theme_seen"] = THEME
 
 if "params" not in st.session_state:
-    st.session_state.params = {"inject": False, "level": 1.0}
+    st.session_state.params = {"inject": False, "level": 1.0, "file_count": 5}
+
+if "run_history" not in st.session_state:
+    st.session_state.run_history = []
 
 with st.sidebar:
     theme.sidebar_brand(TITLE)
@@ -136,15 +119,26 @@ with st.sidebar:
 
     st.markdown('<div class="pf-side-h">Data source</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="pf-side-p">Backend file: <code>data/raw/sensor.csv</code><br>'
-        "(pump sensor data, loaded automatically)<br><br>"
+        '<div class="pf-side-p">Source: authenticated FastAPI service<br>'
+        "25 chronological Parquet partitions<br><br>"
         f"Target: BROKEN within the next {HORIZON_H} h</div>",
         unsafe_allow_html=True,
     )
 
+    api_status = check_api_status()
+    if api_status["reachable"] and api_status["authenticated"]:
+        st.success(
+            f"API online · key accepted · {api_status['files_available']} files",
+            icon="🟢",
+        )
+    elif api_status["reachable"]:
+        st.warning(f"API reachable, but authentication failed: {api_status['message']}", icon="🟠")
+    else:
+        st.error(api_status["message"], icon="🔴")
+
     st.divider()
 
-    st.markdown('<div class="pf-side-h">Cleaning demo</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pf-side-h">Extraction settings</div>', unsafe_allow_html=True)
 
     inject = st.toggle(
         "Simulate dirty data",
@@ -157,8 +151,19 @@ with st.sidebar:
         "Noise intensity", 0.5, 3.0, float(st.session_state.params["level"]), 0.1, disabled=not inject
     )
 
-    if st.button("Re-run pipeline"):
-        st.session_state.params = {"inject": bool(inject), "level": float(level)}
+    file_count = st.slider(
+        "Consecutive partitions per run", 1, 24,
+        int(st.session_state.params["file_count"]),
+        help="Each run extracts a different contiguous chronological window. "
+             "The 25th partition remains available for the next window.",
+    )
+
+    if st.button("Run pipeline with next chronological batch"):
+        st.session_state.params = {
+            "inject": bool(inject), "level": float(level), "file_count": int(file_count)
+        }
+        for k in ("res", "bundle", "risk_out", "sig_start", "stream_start", "tel_event"):
+            st.session_state.pop(k, None)
 
 params = st.session_state.params
 
@@ -168,8 +173,28 @@ params = st.session_state.params
 # ============================================================
 
 try:
-    with st.spinner("Running ETL pipeline: extract → clean → validate → features (first run takes a minute)…"):
-        res = get_result(params["inject"], params["level"])
+    if "res" not in st.session_state:
+        with st.spinner("Extracting a new batch, cleaning and validating…"):
+            st.session_state.res = run_pipeline(
+                save=False, make_figs=False, inject_noise=params["inject"], noise_level=params["level"],
+                file_count=params["file_count"],
+            )
+    res = st.session_state.res
+
+    batch_meta = res.get("batch", {})
+    run_id = batch_meta.get("run_id")
+    if run_id and not any(item.get("run_id") == run_id for item in st.session_state.run_history):
+        st.session_state.run_history.insert(0, {
+            "run_id": run_id,
+            "batch_number": batch_meta.get("batch_number"),
+            "started_at": batch_meta.get("started_at"),
+            "partitions": ", ".join(batch_meta.get("loaded", [])),
+            "rows_analyzed": batch_meta.get("rows_selected", len(res.get("raw", []))),
+            "lookahead_context_rows": batch_meta.get("context_rows_extracted", 0),
+            "start_timestamp": batch_meta.get("start_timestamp"),
+            "end_timestamp": batch_meta.get("analysis_end_timestamp", batch_meta.get("end_timestamp")),
+        })
+        st.session_state.run_history = st.session_state.run_history[:20]
 except Exception as exc:
     st.error(f"Pipeline failed: {exc}")
     st.stop()
@@ -186,6 +211,16 @@ theme.banner(
     TITLE,
     f"{len(final):,} cleaned records",
     subtitle=f"Early-warning model: predicts a BROKEN pump up to {HORIZON_H} h ahead",
+)
+
+theme.batch_strip(res["batch"]["all"], res["batch"]["loaded"])
+batch_meta = res.get("batch", {})
+st.caption(
+    f"Batch #{batch_meta.get('batch_number', '—')} · Run ID: {batch_meta.get('run_id', '—')} · "
+    f"{batch_meta.get('rows_selected', len(raw)):,} selected rows · "
+    f"{batch_meta.get('context_rows_extracted', 0):,} look-ahead rows · "
+    f"{batch_meta.get('start_timestamp') or 'start unavailable'} → "
+    f"{batch_meta.get('analysis_end_timestamp', batch_meta.get('end_timestamp')) or 'end unavailable'}"
 )
 
 PAGES = ["Dashboard", "Before vs After", "Risk Inference", "Data & Report"]
@@ -332,7 +367,7 @@ def page_ba():
 
             top = max(len(clean) - n, 1)
 
-            start = st.slider("Window start (row)", 0, top, min(top, 87500), max(1, top // 200), key="stream_start")
+            start = st.slider("Window start (row)", 0, top, 0, max(1, top // 200), key="stream_start")
 
             chart(eda.plot_stream_before_after(raw, clean, sensor, start=start, n=n), "ba_stream")
 
@@ -357,7 +392,9 @@ def page_ba():
 def page_risk():
     try:
         with st.spinner("Training the baseline model…"):
-            bundle = get_bundle(params["inject"], params["level"], res)
+            if "bundle" not in st.session_state:
+                st.session_state.bundle = train_risk_model(res["final"], res["scale_stats"])
+            bundle = st.session_state.bundle
     except Exception as exc:
         st.error(f"Model training failed: {exc}")
         return
@@ -446,6 +483,15 @@ def page_risk():
 
 
 def page_data():
+    with st.container(key="panel_history"):
+        theme.title("Extraction History")
+        history = st.session_state.get("run_history", [])
+        if history:
+            st.dataframe(pd.DataFrame(history), hide_index=True, use_container_width=True)
+            st.caption("The latest 20 successful pipeline runs in this Streamlit session.")
+        else:
+            st.info("No successful extraction runs recorded in this session.")
+
     with st.container(key="panel_report"):
         theme.title("Cleaning Report")
 
