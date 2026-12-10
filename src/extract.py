@@ -106,6 +106,10 @@ def validate_raw_frame(df: pd.DataFrame, inject_noise: bool = False, noise_level
     df = df.copy()
     df.columns = df.columns.astype(str).str.strip()
 
+    duplicate_columns = df.columns[df.columns.duplicated()].unique().tolist()
+    if duplicate_columns:
+        raise ValueError(f"Raw data contains duplicate column names: {duplicate_columns}")
+
     # the Kaggle file starts with an unnamed running index column
     df = df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
 
