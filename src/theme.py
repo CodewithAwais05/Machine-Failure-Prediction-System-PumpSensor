@@ -770,6 +770,54 @@ def banner(title: str, right: str = "", subtitle: str = ""):
     )
 
 
+def batch_strip(total, loaded):
+    """Render a theme-aware progress strip for the current extraction batch."""
+    try:
+        total_count = max(0, int(total or 0))
+    except (TypeError, ValueError):
+        total_count = 0
+    try:
+        loaded_count = max(0, int(loaded or 0))
+    except (TypeError, ValueError):
+        loaded_count = 0
+
+    shown = min(loaded_count, total_count) if total_count else 0
+    percent = (shown / total_count * 100) if total_count else 0.0
+    total_label = f"{total_count:,}"
+    loaded_label = f"{loaded_count:,}"
+
+    st.markdown(
+        f"""
+        <div style="margin:.65rem 0 1.1rem;padding:1rem 1.15rem;
+                    border:1px solid var(--pf-border);border-radius:14px;
+                    background:linear-gradient(120deg,
+                    color-mix(in srgb,var(--pf-card) 96%,transparent),
+                    color-mix(in srgb,var(--pf-bg) 94%,transparent));
+                    box-shadow:0 10px 28px #0002;">
+          <div style="display:flex;justify-content:space-between;gap:1rem;
+                      align-items:center;flex-wrap:wrap;margin-bottom:.65rem;">
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.09em;
+                         text-transform:uppercase;color:var(--pf-muted);">
+              Extraction batch progress
+            </span>
+            <strong style="font-size:.9rem;color:var(--pf-fg);">
+              {loaded_label} <span style="color:var(--pf-muted);font-weight:500;">/ {total_label} rows</span>
+            </strong>
+          </div>
+          <div role="progressbar" aria-valuenow="{shown}" aria-valuemin="0"
+               aria-valuemax="{total_count}" style="height:8px;overflow:hidden;
+               border-radius:99px;background:var(--pf-border);">
+            <div style="height:100%;width:{percent:.2f}%;border-radius:99px;
+                        background:linear-gradient(90deg,var(--pf-brand),var(--pf-brand-hi),var(--pf-accent));
+                        box-shadow:0 0 14px color-mix(in srgb,var(--pf-accent) 35%,transparent);">
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def sidebar_brand(title: str, status: str = "System online"):
     st.markdown(
         f'<div class="pf-brand"><div class="pf-mark">{_GEAR}</div>'
