@@ -1,11 +1,9 @@
 """
-Dashboard design system for the Streamlit app  -  5 switchable themes.
+Dashboard design system for the Streamlit app - three dark industrial themes.
 
   ion      dark   brand maroon (default)
   plasma   dark   deep navy + electric blue
   reactor  dark   charcoal + emerald
-  holo      light  warm white + maroon
-  arctic      light  cool white + cobalt
 
 How it works
   * every colour is a CSS variable (--pf-*) written to :root for the chosen theme, so a theme
@@ -114,9 +112,9 @@ def resolve(theme) -> str:
     """Accepts a theme key, or the old bool (True = dark) and returns a valid theme key."""
 
     if isinstance(theme, bool):
-        return "ion" if theme else "holo"
+        return "ion"
 
-    return theme if theme in PALETTES else DEFAULT_THEME
+    return theme if theme in THEME_ORDER else DEFAULT_THEME
 
 
 def _rgb(hex_color: str) -> str:
