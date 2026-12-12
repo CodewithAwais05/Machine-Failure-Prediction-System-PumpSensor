@@ -39,7 +39,7 @@ for _key in ("PUMP_API_KEY", "PUMP_API_BASE_URL"):
     except Exception:
         pass  # no secrets file -> fine, .env is used
 
-from src import eda, theme  # noqa: E402
+from src import eda, hero3d, theme  # noqa: E402
 from src.config import (  # noqa: E402
     DEFAULT_PLOT_SENSORS,
     HORIZON_MIN,
@@ -220,6 +220,9 @@ except Exception as exc:
 
 final, clean, raw, report = res["final"], res["clean"], res["raw"], res["report"]
 events = list(final.loc[final[STATUS_COL] == "BROKEN", TIME_COL])
+
+# Shared animated 3D pump hero, themed with the active dashboard palette.
+hero3d.render(palette=theme.PALETTES[THEME], page="landing", height=430)
 
 
 # ============================================================
