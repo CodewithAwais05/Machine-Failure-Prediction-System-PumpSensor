@@ -78,18 +78,18 @@ def render() -> None:
 .p1-topline{height:3px;border-radius:8px;background:linear-gradient(90deg,var(--pf-brand),var(--pf-brand-hi),var(--pf-accent));margin:.25rem 0 1.8rem;box-shadow:0 0 22px var(--pf-accent)33}
 .p1-eyebrow{font:700 .72rem 'Manrope',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--pf-accent);margin-bottom:1rem}
 .p1-hero{padding:clamp(1.6rem,4.4vw,3.6rem);border:1px solid var(--pf-border);border-radius:20px;background:linear-gradient(115deg,color-mix(in srgb,var(--pf-card) 96%,transparent),color-mix(in srgb,var(--pf-bg) 88%,transparent) 68%,color-mix(in srgb,var(--pf-brand) 18%,var(--pf-card)));box-shadow:0 24px 80px #0006,inset 0 1px #ffffff0b;position:relative;overflow:hidden;transform-style:preserve-3d}
-.p1-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 88% 30%,#48d7e81b,transparent 34%),linear-gradient(#9bb8ca0c 1px,transparent 1px),linear-gradient(90deg,#9bb8ca0c 1px,transparent 1px);background-size:auto,34px 34px,34px 34px;mask-image:linear-gradient(90deg,transparent,#000)}
+.p1-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 88% 30%,color-mix(in srgb,var(--pf-accent) 11%,transparent),transparent 34%),linear-gradient(color-mix(in srgb,var(--pf-fg) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--pf-fg) 5%,transparent) 1px,transparent 1px);background-size:auto,34px 34px,34px 34px;mask-image:linear-gradient(90deg,transparent,#000)}
 .p1-hero-inner{position:relative;z-index:1;max-width:850px}
 .p1-hero h1{font:700 clamp(2.2rem,5.2vw,4.4rem)/1.04 'Sora',sans-serif;letter-spacing:-.04em;color:var(--pf-fg);margin:.2rem 0 1rem}
 .p1-accent{color:var(--pf-accent)}
 .p1-lead{font-size:1.04rem;line-height:1.8;color:var(--pf-muted);max-width:780px}
 .p1-kicker{display:inline-flex;align-items:center;gap:.55rem;border:1px solid var(--pf-border);background:var(--pf-input);border-radius:999px;padding:.42rem .8rem;color:var(--pf-accent);font-size:.75rem;font-weight:700;letter-spacing:.08em}
 .p1-kicker i{width:7px;height:7px;border-radius:50%;background:var(--pf-ok-fg);box-shadow:0 0 12px var(--pf-ok-fg);display:inline-block}
-.p1-section{margin:1.35rem 0;padding:1.45rem 1.55rem;border:1px solid var(--pf-border);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--pf-card) 96%,transparent),color-mix(in srgb,var(--pf-bg) 94%,transparent));box-shadow:0 16px 48px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(12px);transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}.p1-section:hover{transform:translateY(-3px);border-color:var(--pf-accent);box-shadow:0 22px 56px #0005,0 0 28px #48d7e80b}
+.p1-section{margin:1.35rem 0;padding:1.45rem 1.55rem;border:1px solid var(--pf-border);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--pf-card) 96%,transparent),color-mix(in srgb,var(--pf-bg) 94%,transparent));box-shadow:0 16px 48px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(12px);transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}.p1-section:hover{transform:translateY(-3px);border-color:var(--pf-accent);box-shadow:0 22px 56px #0005,0 0 28px color-mix(in srgb,var(--pf-accent) 4%,transparent)}
 .p1-section h2{font:650 1.35rem 'Sora',sans-serif;color:var(--pf-fg);margin:0 0 .65rem}
 .p1-muted{color:var(--pf-muted);line-height:1.75}
 .p1-metric{height:100%;padding:1.15rem 1.2rem;border:1px solid var(--pf-border);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--pf-card) 96%,transparent),color-mix(in srgb,var(--pf-bg) 94%,transparent));box-shadow:0 12px 32px #0003;transition:transform .25s ease,border-color .25s ease}.p1-metric:hover{transform:translateY(-4px);border-color:var(--pf-accent)}
-.p1-metric b{display:block;font:700 1.8rem 'Sora',sans-serif;color:#68D5E4}
+.p1-metric b{display:block;font:700 1.8rem 'Sora',sans-serif;color:var(--pf-accent)}
 .p1-metric span{font-size:.76rem;color:var(--pf-muted);letter-spacing:.08em;text-transform:uppercase}
 .p1-step{height:100%;padding:1.1rem;border:1px solid var(--pf-border);border-top:2px solid var(--pf-brand-hi);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--pf-card) 96%,transparent),color-mix(in srgb,var(--pf-bg) 94%,transparent));box-shadow:0 12px 30px #0003;transition:transform .25s ease,border-color .25s ease}.p1-step:hover{transform:translateY(-4px);border-color:var(--pf-accent)}
 .p1-step small{color:var(--pf-accent);font:700 .68rem ui-monospace,monospace;letter-spacing:.12em}
@@ -98,7 +98,7 @@ def render() -> None:
 .p1-architecture{display:block;width:100%;height:auto;min-width:760px}
 .p1-diagram-scroll{overflow-x:auto;padding:.3rem 0}
 .p1-foot{color:var(--pf-muted);font-size:.76rem;letter-spacing:.04em}
-div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radius:9px;background:linear-gradient(110deg,var(--pf-brand),var(--pf-brand-hi))!important;border:1px solid var(--pf-accent)!important;box-shadow:0 10px 30px #8D2D4B35!important;font-weight:700;letter-spacing:.03em}
+div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radius:9px;background:linear-gradient(110deg,var(--pf-brand),var(--pf-brand-hi))!important;border:1px solid var(--pf-accent)!important;box-shadow:0 10px 30px color-mix(in srgb,var(--pf-brand) 22%,transparent)!important;font-weight:700;letter-spacing:.03em}
 @media(max-width:700px){.p1-section{padding:1rem}.p1-lead{font-size:.94rem}}\n#p1-neural-canvas{opacity:.58!important}\n@media(prefers-reduced-motion:reduce){.p1-section,.p1-metric,.p1-step{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.p1-hero,.p1-section{animation:p1rise .65s ease both}@keyframes p1rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 </style>
