@@ -188,6 +188,9 @@ def extract_frame(df: pd.DataFrame, inject_noise: bool = False, noise_level: flo
 
     df = df.copy()
     df.columns = df.columns.astype(str).str.strip()
+    if df.columns.duplicated().any():
+        duplicates = df.columns[df.columns.duplicated()].unique().tolist()
+        raise ValueError(f"Input contains duplicate column names: {duplicates}")
     df = df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
 
     missing = [c for c in REQUIRED_COLS if c not in df.columns]
