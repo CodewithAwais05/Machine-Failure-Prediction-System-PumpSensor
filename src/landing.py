@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+import streamlit as st
+
 _ARCHITECTURE = """
 <svg class="p1-architecture" viewBox="0 0 1120 300" role="img"
      aria-label="Phase-01 architecture: Kaggle telemetry, Parquet partitions, FastAPI extraction, Pydantic validation, ETL and feature engineering, EDA and baseline risk inference">
