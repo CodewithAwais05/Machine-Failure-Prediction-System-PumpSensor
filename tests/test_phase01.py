@@ -144,7 +144,9 @@ def test_load_overwrites_csv_and_sqlite_without_duplicate_rows(tmp_path, monkeyp
     db_path = tmp_path / "maintenance.db"
     monkeypatch.setattr(load_module, "PROCESSED_CSV", csv_path)
     monkeypatch.setattr(load_module, "DB_PATH", db_path)
-    cleaned, _ = clean_data(make_raw_frame())
+    # Normal extraction removes the source CSV's legacy index column before loading.
+    raw = make_raw_frame().drop(columns=["Unnamed: 0"])
+    cleaned, _ = clean_data(raw)
     valid, _ = validate_dataframe(cleaned)
     featured, _ = engineer_features(valid)
 
