@@ -34,8 +34,8 @@ def _palette(bg, fg, muted, grid, spine, before, after, series, warn, recover, c
 THEMES = {
     # ---- dark ----
     "ion": _palette(
-        "#0B1124", "#E8F1FF", "#8C9BBE", "#1C2A4A", "#2B3F6B",
-        "#FFB020", "#22D3EE", ["#22D3EE", "#3B82F6", "#A78BFA", "#8C9BBE", "#67E8F9"],
+        "#080C13", "#EAF1F7", "#94A6B7", "#263747", "#34485B",
+        "#B04464", "#55D2E2", ["#55D2E2", "#B04464", "#8CB7C8", "#94A6B7", "#78DDBB"],
         "#FFB020", "#6B7A94",
     ),
     "plasma": _palette(
@@ -65,7 +65,7 @@ THEMES = {
 THEMES["dark"] = THEMES["ion"]
 THEMES["light"] = THEMES["holo"]
 
-_state = {"mode": "holo"}
+_state = {"mode": "ion"}
 
 
 def set_theme(mode="holo"):
@@ -104,7 +104,7 @@ def pal():
     return THEMES[_state["mode"]]
 
 
-set_theme("holo")
+set_theme("ion")
 
 
 # ============================================================
