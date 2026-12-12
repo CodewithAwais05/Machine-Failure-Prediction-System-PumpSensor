@@ -48,7 +48,7 @@ df.to_csv(PROCESSED_CSV, index=False)
 
 `index=False` prevents pandas from adding the DataFrame index as an extra CSV column. The same function uses SQLite `if_exists="replace"`.
 
-The Streamlit pipeline now persists its normal run. The **Data & Report** page reloads the saved file with `pd.read_csv(PROCESSED_CSV)`. A rerun overwrites the output file; it does not append another copy of the previous batch.
+The Streamlit pipeline now persists its normal run. The Streamlit pipeline persists the processed CSV. For a live reload demonstration without changing the dashboard UI, run `python -m scripts.phase01_viva_demo`; it reads the saved file with `pd.read_csv(PROCESSED_CSV)` and prints its shape and first rows. A rerun overwrites the output file; it does not append another copy of the previous batch.
 
 ## 5. Structured EDA (1 mark)
 
@@ -71,7 +71,7 @@ Explain what the statistic means; do not just point to a chart.
 1. Run one authenticated API batch and explain the endpoint, parameters, header and response handling.
 2. Show the actual input and output row counts in the cleaning report.
 3. Enable dirty-data simulation and show a quarantined row and its validation reason.
-4. Open **Data & Report** and show the persisted CSV reload.
+4. Run `python -m scripts.phase01_viva_demo` and show the persisted CSV reload.
 5. Answer one fresh EDA question using a filter or groupby.
 
 Never paste a real API key into a screenshot, README, notebook or viva document.
