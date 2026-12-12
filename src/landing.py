@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src import hero3d, theme
 from src.neural_background import inject as inject_neural_background
 
 _ARCHITECTURE = """
@@ -70,6 +71,8 @@ def _enter_workspace() -> None:
 def render() -> None:
     """Render the Phase-01 introduction without starting extraction or ETL."""
     inject_neural_background()
+    current_theme = theme.resolve(st.session_state.get("theme_name", theme.DEFAULT_THEME))
+    hero3d.render(palette=theme.PALETTES[current_theme], page="landing", height=470)
     st.markdown("""
 <style>
 .p1-topline{height:3px;border-radius:8px;background:linear-gradient(90deg,#6B2138,#C35C7B,#48D7E8);margin:.25rem 0 1.8rem;box-shadow:0 0 22px #48D7E833}
