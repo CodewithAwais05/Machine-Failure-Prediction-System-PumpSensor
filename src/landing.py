@@ -62,6 +62,11 @@ _ARCHITECTURE = """
 </svg>
 """
 
+def _enter_workspace() -> None:
+    """Persist the workspace choice before Streamlit reruns the app."""
+    st.session_state["phase01_entered"] = True
+
+
 def render() -> None:
     """Render the Phase-01 introduction without starting extraction or ETL."""
     inject_neural_background()
@@ -165,8 +170,12 @@ div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radi
 </section>
 """, unsafe_allow_html=True)
 
-    if st.button("ENTER PHASE-01 WORKSPACE  →", type="primary", use_container_width=True):
-        st.session_state["phase01_entered"] = True
-        st.rerun()
+    st.button(
+        "ENTER PHASE-01 WORKSPACE  →",
+        type="primary",
+        use_container_width=True,
+        on_click=_enter_workspace,
+        key="phase01_enter_workspace",
+    )
 
     st.markdown('<p class="p1-foot" style="text-align:center">The pipeline starts only after you enter the workspace.</p>', unsafe_allow_html=True)
