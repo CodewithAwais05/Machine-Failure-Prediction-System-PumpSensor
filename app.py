@@ -84,6 +84,10 @@ def chart(fig, name: str):
 # THEME + SIDEBAR
 # ============================================================
 
+# Clear a legacy light-theme selection left in an existing browser session.
+if st.session_state.get("theme_name") not in theme.THEME_ORDER:
+    st.session_state.pop("theme_name", None)
+
 THEME = theme.resolve(st.session_state.get("theme_name", theme.DEFAULT_THEME))
 
 eda.set_theme(THEME)
