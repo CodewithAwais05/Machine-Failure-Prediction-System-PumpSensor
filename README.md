@@ -427,6 +427,8 @@ Phase 1 is a working, reproducible foundation. These are the known weak points a
 
 See [docs/PROFESSOR_VIVA_GUIDE.md](docs/PROFESSOR_VIVA_GUIDE.md) for the professor's five-point Phase 01 rubric, live API explanation, Pydantic rejection demonstration, CSV reload, and EDA viva checklist.
 
+After running the ETL pipeline, demonstrate the persisted CSV reload with `python -m scripts.phase01_viva_demo`.
+
 ## Deployment
 
 The **Streamlit app** can run on Streamlit Community Cloud, but it needs the FastAPI service to be reachable from the internet. The service reads your parquet files from the machine it runs on, so you have two options:
