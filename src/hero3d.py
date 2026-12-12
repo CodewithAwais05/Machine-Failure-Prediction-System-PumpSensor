@@ -61,7 +61,7 @@ def render(
     title = (
         "Model health, monitored in real time."
         if is_health
-        else "Predict failure before production stops."
+        else "From raw sensor signals to reliable data intelligence." if is_phase01 else "Predict failure before production stops."
     )
     description = (
         "Inspect model readiness, operating thresholds and data-source health "
@@ -875,7 +875,7 @@ h1 {{
         </div>
     </div>
 
-    <div class="coordinates">PS-02 · ACTIVE NODE · 24H</div>
+    <div class="coordinates">{ "PS-01 · DATA NODE · ETL / EDA" if page == "phase01" else "PS-02 · ACTIVE NODE · 24H" }</div>
 </section>
 
 <script>
