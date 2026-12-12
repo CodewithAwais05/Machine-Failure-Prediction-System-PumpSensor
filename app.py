@@ -222,7 +222,7 @@ final, clean, raw, report = res["final"], res["clean"], res["raw"], res["report"
 events = list(final.loc[final[STATUS_COL] == "BROKEN", TIME_COL])
 
 # Shared animated 3D pump hero, themed with the active dashboard palette.
-hero3d.render(palette=theme.PALETTES[THEME], page="landing", height=430)
+hero3d.render(palette=theme.PALETTES[THEME], page="phase01", height=430)
 
 
 # ============================================================
