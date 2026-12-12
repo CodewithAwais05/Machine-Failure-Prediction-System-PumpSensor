@@ -53,8 +53,17 @@ def inject() -> None:
       depth: z
     };
   }
+  function themeRgb(name, fallback) {
+    const value = w.getComputedStyle(d.documentElement).getPropertyValue(name).trim();
+    const match = value.match(/^#([0-9a-f]{6})$/i);
+    if (!match) return fallback;
+    const hex = match[1];
+    return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(", ");
+  }
   function draw(t) {
     ctx.clearRect(0, 0, width, height);
+    const accent = themeRgb("--pf-accent", "76, 205, 224");
+    const brand = themeRgb("--pf-brand", "168, 50, 85");
     const projected = nodes.map(n => project(n, t));
     const maxDist = Math.min(width, height) * .19;
     for (let i = 0; i < projected.length; i++) {
@@ -66,7 +75,7 @@ def inject() -> None:
           const alpha = (1 - dist / maxDist) * .19 * Math.min(a.scale, b.scale);
           ctx.beginPath();
           ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = "rgba(76, 205, 224," + alpha + ")";
+          ctx.strokeStyle = "rgba(" + accent + "," + alpha + ")";
           ctx.lineWidth = .7;
           ctx.stroke();
         }
@@ -77,9 +86,9 @@ def inject() -> None:
       const pulse = .7 + Math.sin(t * .0015 + nodes[i].phase) * .25;
       const r = Math.max(1, 2.1 * p.scale * pulse);
       ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(168, 50, 85," + (.035 * p.scale) + ")"; ctx.fill();
+      ctx.fillStyle = "rgba(" + brand + "," + (.035 * p.scale) + ")"; ctx.fill();
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(102, 220, 232," + (.45 * p.scale) + ")"; ctx.fill();
+      ctx.fillStyle = "rgba(" + accent + "," + (.45 * p.scale) + ")"; ctx.fill();
     }
     if (!reduce) raf = w.requestAnimationFrame(draw);
   }
