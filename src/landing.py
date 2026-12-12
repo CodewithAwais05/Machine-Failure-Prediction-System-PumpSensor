@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.neural_background import inject as inject_neural_background
+
 _ARCHITECTURE = """
 <svg class="p1-architecture" viewBox="0 0 1120 300" role="img"
      aria-label="Phase-01 architecture: Kaggle telemetry, Parquet partitions, FastAPI extraction, Pydantic validation, ETL and feature engineering, EDA and baseline risk inference">
@@ -62,25 +64,26 @@ _ARCHITECTURE = """
 
 def render() -> None:
     """Render the Phase-01 introduction without starting extraction or ETL."""
+    inject_neural_background()
     st.markdown("""
 <style>
 .p1-topline{height:3px;border-radius:8px;background:linear-gradient(90deg,#6B2138,#C35C7B,#48D7E8);margin:.25rem 0 1.8rem;box-shadow:0 0 22px #48D7E833}
 .p1-eyebrow{font:700 .72rem 'IBM Plex Sans',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#65D4E4;margin-bottom:1rem}
-.p1-hero{padding:clamp(1.4rem,4vw,3.2rem);border:1px solid #29394A;border-radius:18px;background:radial-gradient(ellipse at 90% 5%,#16404b55,transparent 38%),linear-gradient(135deg,#111B28,#0A111B 72%);position:relative;overflow:hidden}
-.p1-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#9bb8ca0b 1px,transparent 1px),linear-gradient(90deg,#9bb8ca0b 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,transparent,#000)}
+.p1-hero{padding:clamp(1.6rem,4.4vw,3.6rem);border:1px solid #365064;border-radius:20px;background:linear-gradient(115deg,rgba(12,20,31,.96),rgba(10,17,27,.83) 68%,rgba(13,35,43,.72));box-shadow:0 24px 80px #0006,inset 0 1px #ffffff0b;position:relative;overflow:hidden;transform-style:preserve-3d}
+.p1-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 88% 30%,#48d7e81b,transparent 34%),linear-gradient(#9bb8ca0c 1px,transparent 1px),linear-gradient(90deg,#9bb8ca0c 1px,transparent 1px);background-size:auto,34px 34px,34px 34px;mask-image:linear-gradient(90deg,transparent,#000)}
 .p1-hero-inner{position:relative;z-index:1;max-width:850px}
 .p1-hero h1{font:700 clamp(2.2rem,5.2vw,4.4rem)/1.04 'Chakra Petch',sans-serif;letter-spacing:-.04em;color:#F2F6FA;margin:.2rem 0 1rem}
 .p1-accent{color:#62D5E5}
 .p1-lead{font-size:1.04rem;line-height:1.8;color:#AAB9C8;max-width:780px}
 .p1-kicker{display:inline-flex;align-items:center;gap:.55rem;border:1px solid #3b5967;background:#122633;border-radius:999px;padding:.42rem .8rem;color:#A9EAF0;font-size:.75rem;font-weight:700;letter-spacing:.08em}
 .p1-kicker i{width:7px;height:7px;border-radius:50%;background:#69D7A5;box-shadow:0 0 12px #69D7A5;display:inline-block}
-.p1-section{margin:1.35rem 0;padding:1.35rem 1.45rem;border:1px solid #273747;border-radius:14px;background:linear-gradient(145deg,#101A26,#0B121C)}
+.p1-section{margin:1.35rem 0;padding:1.45rem 1.55rem;border:1px solid #2b4052;border-radius:16px;background:linear-gradient(145deg,rgba(16,26,38,.94),rgba(10,18,28,.92));box-shadow:0 16px 48px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(12px);transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}.p1-section:hover{transform:translateY(-3px);border-color:#426176;box-shadow:0 22px 56px #0005,0 0 28px #48d7e80b}
 .p1-section h2{font:650 1.35rem 'Chakra Petch',sans-serif;color:#F0F5F8;margin:0 0 .65rem}
 .p1-muted{color:#9AABBB;line-height:1.75}
-.p1-metric{height:100%;padding:1rem 1.1rem;border:1px solid #2B3B4C;border-radius:12px;background:#101A26}
+.p1-metric{height:100%;padding:1.15rem 1.2rem;border:1px solid #304457;border-radius:14px;background:linear-gradient(145deg,rgba(17,29,43,.96),rgba(11,19,29,.92));box-shadow:0 12px 32px #0003;transition:transform .25s ease,border-color .25s ease}.p1-metric:hover{transform:translateY(-4px);border-color:#58cddd}
 .p1-metric b{display:block;font:700 1.8rem 'Chakra Petch',sans-serif;color:#68D5E4}
 .p1-metric span{font-size:.76rem;color:#9AABBB;letter-spacing:.08em;text-transform:uppercase}
-.p1-step{height:100%;padding:1rem;border:1px solid #2B3B4C;border-top:2px solid #A94362;border-radius:10px;background:#111C29}
+.p1-step{height:100%;padding:1.1rem;border:1px solid #2B3B4C;border-top:2px solid #A94362;border-radius:12px;background:linear-gradient(145deg,rgba(17,28,41,.96),rgba(11,19,29,.94));box-shadow:0 12px 30px #0003;transition:transform .25s ease,border-color .25s ease}.p1-step:hover{transform:translateY(-4px);border-color:#58cddd}
 .p1-step small{color:#63D0E1;font:700 .68rem ui-monospace,monospace;letter-spacing:.12em}
 .p1-step b{display:block;margin:.45rem 0;color:#EAF1F7}
 .p1-step p{font-size:.82rem;color:#9AABBB;line-height:1.6;margin:0}
@@ -88,7 +91,7 @@ def render() -> None:
 .p1-diagram-scroll{overflow-x:auto;padding:.3rem 0}
 .p1-foot{color:#718395;font-size:.76rem;letter-spacing:.04em}
 div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radius:9px;background:linear-gradient(110deg,#70253E,#B04464)!important;border:1px solid #D17A95!important;box-shadow:0 10px 30px #8D2D4B35!important;font-weight:700;letter-spacing:.03em}
-@media(max-width:700px){.p1-section{padding:1rem}.p1-lead{font-size:.94rem}}
+@media(max-width:700px){.p1-section{padding:1rem}.p1-lead{font-size:.94rem}}\n#p1-neural-canvas{opacity:.58!important}\n@media(prefers-reduced-motion:reduce){.p1-section,.p1-metric,.p1-step{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.p1-hero,.p1-section{animation:p1rise .65s ease both}@keyframes p1rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 </style>
 <div class="p1-topline"></div>
