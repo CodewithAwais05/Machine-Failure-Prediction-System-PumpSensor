@@ -43,6 +43,7 @@ from src import eda, hero3d, theme  # noqa: E402
 from src.config import (  # noqa: E402
     DEFAULT_PLOT_SENSORS,
     HORIZON_MIN,
+    PROCESSED_CSV,
     SENSOR_COLS,
     SENSOR_LABELS,
     STATUS_COL,
@@ -195,7 +196,7 @@ try:
     if "res" not in st.session_state:
         with st.spinner("Extracting a new batch, cleaning and validating…"):
             st.session_state.res = run_pipeline(
-                save=False, make_figs=False, inject_noise=params["inject"], noise_level=params["level"],
+                save=True, make_figs=False, inject_noise=params["inject"], noise_level=params["level"],
                 file_count=params["file_count"],
             )
     res = st.session_state.res
@@ -537,6 +538,22 @@ def page_data():
     with st.container(key="panel_data"):
         theme.title("Cleaned + Engineered Data")
         st.caption(f"{final.shape[0]:,} rows x {final.shape[1]} columns (first 500 shown)")
+
+        # Reload the persisted ETL output for the professor's live CSV demonstration.
+        # load_to_db writes with index=False and replaces the prior output on every run.
+        if PROCESSED_CSV.exists():
+            reloaded_csv = pd.read_csv(PROCESSED_CSV)
+            st.caption(
+                f"CSV reloaded with pd.read_csv(): {len(reloaded_csv):,} rows · "
+                f"{len(reloaded_csv.columns)} columns"
+            )
+            st.caption(
+                "Each pipeline run overwrites the processed CSV; it does not append "
+                "another copy of the previous batch."
+            )
+            st.dataframe(reloaded_csv.head(5), hide_index=True, height=180)
+        else:
+            st.warning("The processed CSV has not been written yet. Run the pipeline again to persist it.")
 
         head = final.head(500).copy()
         head[TIME_COL] = head[TIME_COL].astype(str)
