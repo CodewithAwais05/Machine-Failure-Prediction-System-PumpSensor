@@ -38,6 +38,7 @@ An end-to-end pipeline that downloads raw industrial pump telemetry from the Kag
 12. [Testing](#testing)
 13. [Limitations and Planned Improvements](#limitations-and-planned-improvements)
 14. [Deployment](#deployment)
+15. [Professor Viva Guide](#professor-viva-guide)
 15. [Troubleshooting](#troubleshooting)
 16. [Roadmap](#roadmap)
 
@@ -57,14 +58,7 @@ An end-to-end pipeline that downloads raw industrial pump telemetry from the Kag
 
 ## Team
 
-| Member | Role | Main contribution |
-|---|---|---|
-| *[Full name, registration no.]* | *[e.g. Data engineer]* | *[e.g. API extraction, settings, retries]* |
-| *[Full name, registration no.]* | *[e.g. Validation and cleaning]* | *[e.g. Pydantic contracts, quarantine]* |
-| *[Full name, registration no.]* | *[e.g. EDA and visualisation]* | *[e.g. plots, findings]* |
-| *[Full name, registration no.]* | *[e.g. Model and dashboard]* | *[e.g. baseline model, Streamlit app]* |
-
-Team **NEXORA**, Artificial Intelligence, submitted to Mr. Shaban Satti.
+Team **NEXORA**, Artificial Intelligence, Section C. Submitted to Mr. Shaban Satti.
 
 ## Dataset and API
 
@@ -428,6 +422,10 @@ Phase 1 is a working, reproducible foundation. These are the known weak points a
 | Evaluation | One split, 2 test failures | Leave-one-event-out cross-validation |
 | Validation speed | Pydantic checks every row, twice (input and output), which takes about a minute on 220k rows | Vectorised checks for the bulk data; keep Pydantic for single-record inference |
 | Features | Single-reading features only | Rolling, lag and slope features; an unsupervised baseline (PCA / Isolation Forest) |
+
+## Professor Viva Guide
+
+See [docs/PROFESSOR_VIVA_GUIDE.md](docs/PROFESSOR_VIVA_GUIDE.md) for the professor's five-point Phase 01 rubric, live API explanation, Pydantic rejection demonstration, CSV reload, and EDA viva checklist.
 
 ## Deployment
 
