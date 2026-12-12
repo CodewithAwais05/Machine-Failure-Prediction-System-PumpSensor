@@ -53,12 +53,9 @@ from src.model import predict_risk, train_risk_model  # noqa: E402
 from src.extract import check_api_status  # noqa: E402
 from src.pipeline import run_pipeline  # noqa: E402
 from src.api_runtime import start_api
+from src.landing import render as render_landing
 
-# Start the local FastAPI service inside this Streamlit process.
-# Start Phase-01 FastAPI automatically.
-API_STARTUP = start_api()
-
-TITLE = "Pump Failure Prediction Dashboard"
+TITLE = "PumpSensor | Phase-01 Industrial Data Intelligence"
 HORIZON_H = HORIZON_MIN // 60
 
 
@@ -92,6 +89,15 @@ THEME = theme.resolve(st.session_state.get("theme_name", theme.DEFAULT_THEME))
 eda.set_theme(THEME)
 theme.inject(THEME)
 
+# The project introduction is the first screen. Do not start the API or ETL
+# pipeline until the visitor explicitly enters the workspace.
+if not st.session_state.get("phase01_entered", False):
+    render_landing()
+    st.stop()
+
+# Start the local FastAPI service only after the user enters the workspace.
+API_STARTUP = start_api()
+
 # little confirmation when the theme is switched
 if st.session_state.get("_theme_seen", THEME) != THEME:
     st.toast(f"Theme: {theme.LABELS[THEME]}", icon="🎨")
@@ -106,6 +112,10 @@ if "run_history" not in st.session_state:
 
 with st.sidebar:
     theme.sidebar_brand(TITLE)
+
+    if st.button("← Project overview", use_container_width=True):
+        st.session_state["phase01_entered"] = False
+        st.rerun()
 
     st.markdown('<div class="pf-side-h">Appearance</div>', unsafe_allow_html=True)
 
