@@ -23,7 +23,7 @@ import streamlit as st
 
 # must be the first Streamlit command
 st.set_page_config(
-    page_title="Pump Failure Prediction Dashboard",
+    page_title="PumpSensor Phase-01 | Industrial Data Intelligence",
     page_icon="⚙️",
     layout="wide",
     initial_sidebar_state="expanded",
