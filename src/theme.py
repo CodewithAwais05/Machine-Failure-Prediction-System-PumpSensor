@@ -41,14 +41,12 @@ GSAP_CDN = "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"
 
 DEFAULT_THEME = "ion"
 
-THEME_ORDER = ["ion", "plasma", "reactor", "holo", "arctic"]
+THEME_ORDER = ["ion", "plasma", "reactor"]
 
 LABELS = {
-    "ion": "Ion Core",
-    "plasma": "Plasma",
-    "reactor": "Reactor",
-    "holo": "Holo Light",
-    "arctic": "Arctic Light",
+    "ion": "Maroon Industrial",
+    "plasma": "Cobalt Control",
+    "reactor": "Graphite Emerald",
 }
 
 _DARK_STATUS = {
@@ -65,9 +63,9 @@ _LIGHT_STATUS = {
 PALETTES = {
     "ion": {
         "mode": "dark",
-        "bg": "#050814", "card": "#0B1124", "border": "#1C2A4A", "input": "#111A33",
-        "fg": "#E8F1FF", "muted": "#8C9BBE",
-        "brand": "#1B4DDB", "brand_hi": "#0E7490", "accent": "#22D3EE",
+        "bg": "#080C13", "card": "#111A25", "border": "#2A3A4A", "input": "#152230",
+        "fg": "#EAF1F7", "muted": "#94A6B7",
+        "brand": "#70253E", "brand_hi": "#B04464", "accent": "#55D2E2",
         **_DARK_STATUS,
     },
     "plasma": {
