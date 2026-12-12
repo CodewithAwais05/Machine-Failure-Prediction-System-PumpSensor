@@ -1,9 +1,3 @@
-"""Phase-01 project introduction and industrial architecture landing page."""
-from __future__ import annotations
-
-import streamlit as st
-
-
 _ARCHITECTURE = """
 <svg class="p1-architecture" viewBox="0 0 1120 300" role="img"
      aria-label="Phase-01 architecture: Kaggle telemetry, Parquet partitions, FastAPI extraction, Pydantic validation, ETL and feature engineering, EDA and baseline risk inference">
@@ -62,12 +56,10 @@ _ARCHITECTURE = """
 </svg>
 """
 
-
 def render() -> None:
-    """Render the Phase-01 introduction. No extraction or ETL is started here."""
+    """Render the Phase-01 introduction without starting extraction or ETL."""
     st.markdown("""
 <style>
-.p1-landing {color:#EAF1F7}
 .p1-topline{height:3px;border-radius:8px;background:linear-gradient(90deg,#6B2138,#C35C7B,#48D7E8);margin:.25rem 0 1.8rem;box-shadow:0 0 22px #48D7E833}
 .p1-eyebrow{font:700 .72rem 'IBM Plex Sans',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#65D4E4;margin-bottom:1rem}
 .p1-hero{padding:clamp(1.4rem,4vw,3.2rem);border:1px solid #29394A;border-radius:18px;background:radial-gradient(ellipse at 90% 5%,#16404b55,transparent 38%),linear-gradient(135deg,#111B28,#0A111B 72%);position:relative;overflow:hidden}
@@ -78,7 +70,7 @@ def render() -> None:
 .p1-lead{font-size:1.04rem;line-height:1.8;color:#AAB9C8;max-width:780px}
 .p1-kicker{display:inline-flex;align-items:center;gap:.55rem;border:1px solid #3b5967;background:#122633;border-radius:999px;padding:.42rem .8rem;color:#A9EAF0;font-size:.75rem;font-weight:700;letter-spacing:.08em}
 .p1-kicker i{width:7px;height:7px;border-radius:50%;background:#69D7A5;box-shadow:0 0 12px #69D7A5;display:inline-block}
-.p1-section{margin:1.55rem 0;padding:1.35rem 1.45rem;border:1px solid #273747;border-radius:14px;background:linear-gradient(145deg,#101A26,#0B121C)}
+.p1-section{margin:1.35rem 0;padding:1.35rem 1.45rem;border:1px solid #273747;border-radius:14px;background:linear-gradient(145deg,#101A26,#0B121C)}
 .p1-section h2{font:650 1.35rem 'Chakra Petch',sans-serif;color:#F0F5F8;margin:0 0 .65rem}
 .p1-muted{color:#9AABBB;line-height:1.75}
 .p1-metric{height:100%;padding:1rem 1.1rem;border:1px solid #2B3B4C;border-radius:12px;background:#101A26}
@@ -93,22 +85,19 @@ def render() -> None:
 .p1-foot{color:#718395;font-size:.76rem;letter-spacing:.04em}
 div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radius:9px;background:linear-gradient(110deg,#70253E,#B04464)!important;border:1px solid #D17A95!important;box-shadow:0 10px 30px #8D2D4B35!important;font-weight:700;letter-spacing:.03em}
 @media(max-width:700px){.p1-section{padding:1rem}.p1-lead{font-size:.94rem}}
-@media(prefers-reduced-motion:no-preference){.p1-hero{animation:p1rise .65s ease both}.p1-section{animation:p1rise .7s ease both}@keyframes p1rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:no-preference){.p1-hero,.p1-section{animation:p1rise .65s ease both}@keyframes p1rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 </style>
-<div class="p1-landing">
- <div class="p1-topline"></div>
- <section class="p1-hero">
-  <div class="p1-hero-inner">
-   <div class="p1-eyebrow">NEXORA · INDUSTRIAL INTELLIGENCE PLATFORM · PHASE 01 / 03</div>
-   <div class="p1-kicker"><i></i> DATA ENGINEERING &amp; EXPLORATORY ANALYSIS</div>
-   <h1>From raw machine signals<br>to <span class="p1-accent">actionable intelligence.</span></h1>
-   <p class="p1-lead">An end-to-end industrial telemetry workflow that extracts pump sensor data, validates records, cleans time-series signals, engineers health indicators and explores patterns associated with machine breakdown.</p>
-  </div>
- </section>
-</div>
+<div class="p1-topline"></div>
+<section class="p1-hero">
+ <div class="p1-hero-inner">
+  <div class="p1-eyebrow">NEXORA · INDUSTRIAL INTELLIGENCE PLATFORM · PHASE 01 / 03</div>
+  <div class="p1-kicker"><i></i> DATA ENGINEERING &amp; EXPLORATORY ANALYSIS</div>
+  <h1>From raw machine signals<br>to <span class="p1-accent">actionable intelligence.</span></h1>
+  <p class="p1-lead">An end-to-end industrial telemetry workflow that extracts pump sensor data, validates records, cleans time-series signals, engineers health indicators and explores patterns associated with machine breakdown.</p>
+ </div>
+</section>
 """, unsafe_allow_html=True)
 
-    st.markdown('<div class="p1-landing">', unsafe_allow_html=True)
     cols = st.columns(4)
     for col, value, label in zip(
         cols,
@@ -121,51 +110,56 @@ div[data-testid="stButton"] button[kind="primary"]{min-height:3.1rem;border-radi
         )
 
     st.markdown("""
-<div class="p1-section">
+<section class="p1-section">
  <h2>Project overview</h2>
  <p class="p1-muted">Phase-01 establishes the data foundation for the PumpSensor predictive-maintenance project. It works with chronological industrial telemetry, validates incoming and cleaned records with Pydantic, handles invalid rows through quarantine, applies time-series-aware cleaning and builds sensor-deviation features. The resulting dataset supports exploratory analysis and a baseline failure-risk estimate.</p>
-</div>
-<div class="p1-section">
- <h2>System architecture</h2>
- <p class="p1-muted">The diagram below follows the documented Phase-01 implementation, from the source dataset through the API and validation stages to the analytical outputs.</p>
- <div class="p1-diagram-scroll">
-""", unsafe_allow_html=True)
-    st.markdown(_ARCHITECTURE, unsafe_allow_html=True)
-    st.markdown("""
- </div>
- <p class="p1-foot">DOCUMENTED WORKFLOW · DATA FLOW IS CHRONOLOGICAL · INVALID ROWS ARE QUARANTINED, NOT SILENTLY DISCARDED</p>
-</div>
+</section>
 """, unsafe_allow_html=True)
 
+    st.markdown(
+        f"""
+<section class="p1-section">
+ <h2>System architecture</h2>
+ <p class="p1-muted">The diagram follows the documented Phase-01 implementation, from the source dataset through API extraction and validation to the analytical outputs.</p>
+ <div class="p1-diagram-scroll">{_ARCHITECTURE}</div>
+ <p class="p1-foot">DOCUMENTED WORKFLOW · CHRONOLOGICAL DATA FLOW · INVALID ROWS ARE QUARANTINED, NOT SILENTLY DISCARDED</p>
+</section>
+""",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<section class="p1-section"><h2>What happens in this phase?</h2><p class="p1-muted">Four connected stages turn raw telemetry into a dataset that can be explored and used for baseline risk inference.</p></section>', unsafe_allow_html=True)
     steps = [
         ("01", "Extract & validate", "Read authenticated API batches and validate raw records against the input schema."),
         ("02", "Clean time series", "Handle duplicate records, sentinel values, gaps and status-aware outliers."),
         ("03", "Engineer features", "Create healthy-baseline deviations, z-scores and rolling statistics."),
         ("04", "Explore & report", "Compare before/after data, inspect failure patterns and review the baseline risk output."),
     ]
-    st.markdown('<div class="p1-section"><h2>What happens in this phase?</h2>', unsafe_allow_html=True)
     cols = st.columns(4)
     for col, (number, title, description) in zip(cols, steps):
         col.markdown(
             f'<div class="p1-step"><small>STAGE {number}</small><b>{title}</b><p>{description}</p></div>',
             unsafe_allow_html=True,
         )
-    st.markdown("</div>", unsafe_allow_html=True)
 
     st.markdown("""
-<div class="p1-section">
+<section class="p1-section">
  <h2>Technology stack</h2>
  <p class="p1-muted">Python · Pandas · NumPy · PyArrow / Parquet · FastAPI · Pydantic v2 · Matplotlib · Streamlit · scikit-learn baseline</p>
-</div>
-<div class="p1-section">
+</section>
+<section class="p1-section">
  <h2>Project boundaries &amp; data context</h2>
- <p class="p1-muted">The source dataset contains 220,320 minute-level readings from one pump, 52 anonymous sensor channels and three machine-status values. Only seven BROKEN rows are documented in the source. The default early-warning target marks readings within the configured 24-hour horizon before a BROKEN event. This is a research and educational predictive-maintenance workflow; its baseline score is an estimate, not a guarantee of future equipment condition.</p>
-</div>
+ <p class="p1-muted">The source dataset contains 220,320 minute-level readings from one pump, 52 anonymous sensor channels and three machine-status values. The source has only seven BROKEN rows. The default early-warning target marks readings within the configured 24-hour horizon before a BROKEN event. This is a research and educational predictive-maintenance workflow; its baseline score is an estimate, not a guarantee of future equipment condition.</p>
+</section>
+<section class="p1-section" style="text-align:center">
+ <div class="p1-eyebrow">PHASE 01 · READY TO BEGIN</div>
+ <h2>Enter the data engineering workspace</h2>
+ <p class="p1-muted">Continue to the live pipeline, EDA dashboard, before/after analysis and risk inference tools.</p>
+</section>
 """, unsafe_allow_html=True)
 
-    st.markdown('<div class="p1-section" style="text-align:center;padding:1.8rem">', unsafe_allow_html=True)
-    st.markdown('<div class="p1-eyebrow">PHASE 01 · READY TO BEGIN</div><h2 style="font-size:1.8rem">Enter the data engineering workspace</h2><p class="p1-muted">Continue to the live pipeline, EDA dashboard, before/after analysis and risk inference tools.</p>', unsafe_allow_html=True)
     if st.button("ENTER PHASE-01 WORKSPACE  →", type="primary", use_container_width=True):
         st.session_state["phase01_entered"] = True
         st.rerun()
-    st.markdown('<p class="p1-foot">The pipeline starts only after you enter the workspace.</p></div></div>', unsafe_allow_html=True)
+
+    st.markdown('<p class="p1-foot" style="text-align:center">The pipeline starts only after you enter the workspace.</p>', unsafe_allow_html=True)
