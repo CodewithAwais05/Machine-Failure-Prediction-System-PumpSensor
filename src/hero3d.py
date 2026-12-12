@@ -56,23 +56,35 @@ def render(
     success = _safe_colour(palette.get("ok_fg"), "#6EE7B7")
 
     is_health = page == "health"
+    is_phase01 = page == "phase01"
 
-    eyebrow = "MODEL OBSERVABILITY" if is_health else "INDUSTRIAL INTELLIGENCE · PHASE 02"
+    eyebrow = (
+        "MODEL OBSERVABILITY"
+        if is_health
+        else "INDUSTRIAL INTELLIGENCE · PHASE 01"
+        if is_phase01
+        else "INDUSTRIAL INTELLIGENCE · PHASE 02"
+    )
     title = (
         "Model health, monitored in real time."
         if is_health
-        else "From raw sensor signals to reliable data intelligence." if is_phase01 else "Predict failure before production stops."
+        else "From raw sensor signals to reliable data intelligence."
+        if is_phase01
+        else "Predict failure before production stops."
     )
     description = (
         "Inspect model readiness, operating thresholds and data-source health "
         "from one live diagnostic workspace."
         if is_health
+        else "The data-engineering foundation: authenticated telemetry extraction, "
+        "time-series validation, cleaning and exploratory analysis."
+        if is_phase01
         else "A production-oriented predictive-maintenance system combining "
         "authenticated sensor ingestion, early-warning machine learning and "
         "failure-risk analysis."
     )
-    primary_label = "MODEL STATUS" if is_health else "EARLY WARNING"
-    primary_value = "LIVE DIAGNOSTICS" if is_health else "24 HORIZON"
+    primary_label = "MODEL STATUS" if is_health else "DATA FOUNDATION" if is_phase01 else "EARLY WARNING"
+    primary_value = "LIVE DIAGNOSTICS" if is_health else "ETL + EDA" if is_phase01 else "24 HORIZON"
     secondary_label = "SYSTEM"
     secondary_value = "PUMPSENSOR"
 
