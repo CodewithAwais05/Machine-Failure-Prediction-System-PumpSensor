@@ -139,7 +139,6 @@ with st.sidebar:
     page = st.radio(
         "Workspace",
         PAGES,
-        vertical=True,
         label_visibility="collapsed",
         key="nav",
     )
