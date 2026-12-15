@@ -57,6 +57,7 @@ from src.landing import render as render_landing
 
 TITLE = "PumpSensor | Phase-01 Industrial Data Intelligence"
 HORIZON_H = HORIZON_MIN // 60
+PAGES = ["Dashboard", "Before vs After", "Risk Inference", "Data & Report"]
 
 
 def lab(c: str) -> str:
@@ -133,6 +134,15 @@ with st.sidebar:
     )
 
     theme.swatches(THEME)
+
+    st.markdown('<div class="pf-side-h">Workspace</div>', unsafe_allow_html=True)
+    page = st.radio(
+        "Workspace",
+        PAGES,
+        vertical=True,
+        label_visibility="collapsed",
+        key="nav",
+    )
 
     st.divider()
 
@@ -222,9 +232,6 @@ final, clean, raw, report = res["final"], res["clean"], res["raw"], res["report"
 events = list(final.loc[final[STATUS_COL] == "BROKEN", TIME_COL])
 
 # Shared animated 3D pump hero, themed with the active dashboard palette.
-hero3d.render(palette=theme.PALETTES[THEME], page="phase01", height=430)
-
-
 # ============================================================
 # HEADER + NAVIGATION
 # ============================================================
@@ -245,11 +252,7 @@ st.caption(
     f"{batch_meta.get('analysis_end_timestamp', batch_meta.get('end_timestamp')) or 'end unavailable'}"
 )
 
-PAGES = ["Dashboard", "Before vs After", "Risk Inference", "Data & Report"]
-
-page = st.radio("Page", PAGES, horizontal=True, label_visibility="collapsed", key="nav")
-
-theme.flow_bar(PAGES.index(page), PAGES)
+theme.title(f"Workspace / {page}")
 
 
 # ============================================================
