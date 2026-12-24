@@ -15,20 +15,20 @@
 
 ## Overview
 
-PumpSensor is a three-phase predictive-maintenance project built around industrial pump telemetry. This repository contains **Phase 01**, the data-engineering foundation: it extracts sensor records through an authenticated FastAPI service, validates incoming data, performs time-series-aware cleaning and feature engineering, and presents exploratory analysis through a Streamlit dashboard.
+PumpSensor is a three-phase predictive-maintenance project built around industrial pump telemetry. This repository covers **Phase 01: data engineering and exploratory data analysis**. It retrieves sensor records through an authenticated FastAPI service, validates incoming data, applies time-series-aware cleaning and feature engineering, and presents data-quality checks and exploratory analysis through a Streamlit dashboard.
 
-The pipeline is designed to make each extraction run process a changing, contiguous chronological batch of Parquet partitions rather than repeatedly selecting arbitrary individual rows.
+Each extraction run is designed to process a changing, contiguous chronological batch of Parquet partitions. This keeps the data retrieval workflow aligned with the time order of the sensor readings.
 
 ## Phase 01 objectives
 
-- Retrieve raw pump telemetry through a secured API.
-- Validate incoming and cleaned records with Pydantic models.
-- Identify and handle missing values, invalid readings, duplicates and sensor-quality issues.
-- Preserve rejected records in a quarantine output with reasons for rejection.
-- Apply time-series-aware cleaning and imputation.
-- Engineer healthy-baseline and sensor-deviation features.
-- Compare data before and after processing through EDA.
-- Produce processed data for the downstream machine-learning phases.
+- Retrieve pump sensor telemetry through the authenticated API.
+- Validate raw and processed records using Pydantic schemas.
+- Identify missing values, invalid readings, duplicate records and sensor-quality issues.
+- Retain rejected records in a quarantine output with rejection details.
+- Apply cleaning and imputation methods that account for time-series ordering.
+- Create healthy-baseline and sensor-deviation features.
+- Explore data quality, sensor behaviour and machine status before and after processing.
+- Prepare processed sensor data for the downstream machine-learning phases.
 
 ## Dataset
 
@@ -44,7 +44,7 @@ The project uses the [Pump Sensor Data dataset on Kaggle](https://www.kaggle.com
 | Sampling | Approximately one reading per minute |
 | Data challenges | Missing readings, an entirely empty sensor channel, and rare breakdown observations |
 
-The dataset is highly imbalanced: breakdown observations are rare. This is an important consideration when interpreting visualizations and any downstream predictive model.
+The dataset is highly imbalanced because breakdown observations are rare. Keep this limitation in mind when interpreting exploratory visualizations and evaluating predictive models in the later project phases.
 
 ## Architecture and data flow
 
@@ -195,7 +195,7 @@ streamlit run app.py
 
 ## Outputs
 
-The pipeline produces processed data and analysis artifacts used by the dashboard and subsequent phases. The repository also includes automated tests for important behaviours such as validation, batch rotation, API responses and time-aware target logic.
+The pipeline produces processed data and analysis artifacts for the dashboard and subsequent project phases. The repository also includes automated tests covering behaviours such as data validation, batch rotation, API responses and time-aware target logic.
 
 ## Three-phase project roadmap
 
