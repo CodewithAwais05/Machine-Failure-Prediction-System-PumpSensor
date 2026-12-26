@@ -25,6 +25,7 @@
 - [Outputs](#outputs)
 - [Three-phase project roadmap](#three-phase-project-roadmap)
 - [Important considerations](#important-considerations)
+- [Troubleshooting and common setup issues](#troubleshooting-and-common-setup-issues)
 - [Author and academic context](#author-and-academic-context)
 
 ## Overview
