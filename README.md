@@ -262,6 +262,20 @@ The `/health` endpoint does not require an API key and can be used to check whet
 - A `422` response means a request parameter is invalid. For `/v1/records`, check the file name, ensure `offset` is zero or greater, and keep `limit` between 1 and 5000.
 - Check that the configured Parquet data source is available to the API service.
 
+## Phase 01 documentation
+
+Detailed guides for the main project components:
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Dashboard user guide](docs/DASHBOARD_GUIDE.md)
+- [API guide](docs/API_GUIDE.md)
+- [Data processing workflow](docs/DATA_WORKFLOW.md)
+- [Data quality and validation](docs/DATA_QUALITY.md)
+- [Testing guide](docs/TESTING_GUIDE.md)
+- [Output files guide](docs/OUTPUT_FILES_GUIDE.md)
+- [Requirements mapping](docs/REQUIREMENTS_MAPPING.md)
+- [Professor viva guide](docs/PROFESSOR_VIVA_GUIDE.md)
+
 ## Outputs
 
 The pipeline produces processed data and analysis artifacts for the dashboard and subsequent project phases. The repository also includes automated tests covering behaviours such as data validation, batch rotation, API responses and time-aware target logic.
