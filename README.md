@@ -207,6 +207,39 @@ Start the dashboard in another terminal:
 streamlit run app.py
 ```
 
+## Troubleshooting and common setup issues
+
+### API does not start
+
+- Run the command from the repository root so Python can import the `api` and `src` packages.
+- Confirm that the virtual environment is activated and that dependencies are installed with `pip install -r requirements.txt`.
+- If port 8000 is already in use, stop the process using it or choose another port. If you choose another port, update `PUMP_API_BASE_URL` to match.
+
+### API authentication errors
+
+The protected `/v1` endpoints require the `X-API-Key` header. Check the following responses:
+
+| Status | Meaning | What to check |
+|---|---|---|
+| `401` | API key header is missing | Confirm the client is sending `X-API-Key`. |
+| `403` | API key is incorrect | Make sure the client's `PUMP_API_KEY` matches the API server's key. |
+| `503` | API server has no key configured | Set `PUMP_API_KEY` in the server environment. |
+| `429` | Request rate limit reached | Wait for the period indicated by the `Retry-After` response header before retrying. |
+
+The `/health` endpoint does not require an API key and can be used to check whether the service is responding.
+
+### Dashboard cannot connect to the API
+
+- Confirm that the FastAPI service is running and that `PUMP_API_BASE_URL` points to the correct address.
+- For local development, use `http://127.0.0.1:8000` when the API is running on the same computer.
+- For Streamlit Community Cloud, configure `PUMP_API_KEY` and `PUMP_API_BASE_URL` in the app's Secrets settings. The API must be reachable from the deployed app; a localhost address on your own computer is not publicly reachable.
+
+### Record request returns an error
+
+- A `404` response means the requested Parquet file was not found.
+- A `422` response means a request parameter is invalid. For `/v1/records`, check the file name, ensure `offset` is zero or greater, and keep `limit` between 1 and 5000.
+- Check that the configured Parquet data source is available to the API service.
+
 ## Outputs
 
 The pipeline produces processed data and analysis artifacts for the dashboard and subsequent project phases. The repository also includes automated tests covering behaviours such as data validation, batch rotation, API responses and time-aware target logic.
