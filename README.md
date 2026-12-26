@@ -108,6 +108,17 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000
 
 Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
 
+### Verify the API
+
+After starting FastAPI, open `http://127.0.0.1:8000/health` in your browser. A running service returns:
+
+```json
+{"status": "ok"}
+```
+
+You can also open `http://127.0.0.1:8000/docs` to inspect the available endpoints and their request parameters. The health endpoint is public; the protected `/v1` endpoints require the configured API key.
+
+
 ### 2. Data validation
 
 Pydantic schemas validate raw records before cleaning and processed records before they are saved. Invalid records are captured with diagnostic information rather than being silently discarded.
