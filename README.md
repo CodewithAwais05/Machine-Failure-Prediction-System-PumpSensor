@@ -13,6 +13,20 @@
 
 </div>
 
+## Table of contents
+
+- [Overview](#overview)
+- [Phase 01 objectives](#phase-01-objectives)
+- [Dataset](#dataset)
+- [Architecture and data flow](#architecture-and-data-flow)
+- [Key components](#key-components)
+- [Technology stack](#technology-stack)
+- [Getting started](#getting-started)
+- [Outputs](#outputs)
+- [Three-phase project roadmap](#three-phase-project-roadmap)
+- [Important considerations](#important-considerations)
+- [Author and academic context](#author-and-academic-context)
+
 ## Overview
 
 PumpSensor is a three-phase predictive-maintenance project built around industrial pump telemetry. This repository covers **Phase 01: data engineering and exploratory data analysis**. It retrieves sensor records through an authenticated FastAPI service, validates incoming data, applies time-series-aware cleaning and feature engineering, and presents data-quality checks and exploratory analysis through a Streamlit dashboard.
