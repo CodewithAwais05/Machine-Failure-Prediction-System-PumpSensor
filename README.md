@@ -23,6 +23,19 @@
 - [Technology stack](#technology-stack)
 - [Getting started](#getting-started)
 - [Outputs](#outputs)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
+- [Frontend screenshots](#frontend-screenshots)
 - [Three-phase project roadmap](#three-phase-project-roadmap)
 - [Important considerations](#important-considerations)
 - [Troubleshooting and common setup issues](#troubleshooting-and-common-setup-issues)
@@ -279,6 +292,67 @@ Detailed guides for the main project components:
 ## Outputs
 
 The pipeline produces processed data and analysis artifacts for the dashboard and subsequent project phases. The repository also includes automated tests covering behaviours such as data validation, batch rotation, API responses and time-aware target logic.
+
+## Frontend screenshots
+
+The following screenshots show the Phase 01 frontend and dashboard interface.
+
+<details>
+<summary>View all 13 frontend screenshots</summary>
+
+### Screenshot 1
+
+![Frontend screenshot 1](frontend-screenshots/1.png)
+
+### Screenshot 2
+
+![Frontend screenshot 2](frontend-screenshots/2.png)
+
+### Screenshot 3
+
+![Frontend screenshot 3](frontend-screenshots/3.png)
+
+### Screenshot 4
+
+![Frontend screenshot 4](frontend-screenshots/4.png)
+
+### Screenshot 5
+
+![Frontend screenshot 5](frontend-screenshots/5.png)
+
+### Screenshot 6
+
+![Frontend screenshot 6](frontend-screenshots/6.png)
+
+### Screenshot 7
+
+![Frontend screenshot 7](frontend-screenshots/7.png)
+
+### Screenshot 8
+
+![Frontend screenshot 8](frontend-screenshots/8.png)
+
+### Screenshot 9
+
+![Frontend screenshot 9](frontend-screenshots/9.png)
+
+### Screenshot 10
+
+![Frontend screenshot 10](frontend-screenshots/10.png)
+
+### Screenshot 11
+
+![Frontend screenshot 11](frontend-screenshots/11.png)
+
+### Screenshot 12
+
+![Frontend screenshot 12](frontend-screenshots/12.png)
+
+### Screenshot 13
+
+![Frontend screenshot 13](frontend-screenshots/13.png)
+
+</details>
 
 ## Three-phase project roadmap
 
