@@ -208,6 +208,16 @@ Start the dashboard in another terminal:
 streamlit run app.py
 ```
 
+## Running tests
+
+Run the automated test suite from the repository root after installing the project dependencies:
+
+```bash
+pytest
+```
+
+Pytest will discover and run the available test files. Review the terminal summary to check whether the tests passed or failed.
+
 ## Troubleshooting and common setup issues
 
 ### API does not start
