@@ -267,6 +267,17 @@ def page_dashboard():
         ("Active Sensors", f"{len(SENSOR_COLS)}", f"{', '.join(report['dead_sensors_dropped']) or 'no sensor'} dropped (empty)"),
     ])
 
+    # Additional dataset-level views reuse the already-computed final frame.
+    balance_col, status_col = st.columns(2)
+    with balance_col:
+        with st.container(key="panel_class_balance"):
+            theme.title("Failure-Window Class Balance")
+            chart(eda.plot_class_balance(final), "class_balance")
+    with status_col:
+        with st.container(key="panel_status_distribution"):
+            theme.title("Machine Status Distribution")
+            chart(eda.plot_status_distribution(final), "status_distribution")
+
     left, right = st.columns(2)
 
     # ---------------- telemetry ----------------
@@ -352,7 +363,7 @@ def page_ba():
 
     tab = st.radio(
         "View",
-        ["Missing values", "Distributions", "Boxplots", "Single feature", "Sensor stream", "Summary table"],
+        ["Missing values", "Missingness heatmap", "Distributions", "Boxplots", "Single feature", "Sensor stream", "Status comparison", "Summary table"],
         horizontal=True, label_visibility="collapsed", key="ba_tab",
     )
 
@@ -361,6 +372,10 @@ def page_ba():
 
         if tab == "Missing values":
             chart(eda.plot_missing_before_after(raw, clean), "ba_missing")
+
+        elif tab == "Missingness heatmap":
+            st.caption("Rows are sampled evenly from the current raw batch; highlighted cells indicate missing sensor readings.")
+            chart(eda.plot_missingness_heatmap(raw, SENSOR_COLS), "ba_missingness_heatmap")
 
         elif tab == "Distributions":
             cols = st.multiselect("Sensors", SENSOR_COLS, default=DEFAULT_PLOT_SENSORS, format_func=lab, key="dist_cols")
@@ -394,6 +409,10 @@ def page_ba():
             start = st.slider("Window start (row)", 0, top, 0, max(1, top // 200), key="stream_start")
 
             chart(eda.plot_stream_before_after(raw, clean, sensor, start=start, n=n), "ba_stream")
+
+        elif tab == "Status comparison":
+            sensor = st.selectbox("Sensor", SENSOR_COLS, format_func=lab, key="status_sensor")
+            chart(eda.plot_sensor_by_status(final, sensor), "status_comparison")
 
         else:
             rows = []
