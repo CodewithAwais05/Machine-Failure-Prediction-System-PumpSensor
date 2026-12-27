@@ -723,3 +723,70 @@ def plot_stream_before_after(before, after, col, start=0, n=1000):
     fig.autofmt_xdate()
 
     return _finish(fig, None)
+
+# ============================================================
+# ADDITIONAL PHASE-01 EDA VISUALIZATIONS
+# ============================================================
+
+def plot_missingness_heatmap(df, cols=None, max_rows=250):
+    """Show row-level missing sensor values, sampling large batches evenly."""
+    t = pal()
+    available = [c for c in (cols or SENSOR_COLS) if c in df.columns]
+    if not available or df.empty:
+        fig, ax = plt.subplots(figsize=(8, 3))
+        ax.text(0.5, 0.5, "No sensor data available", ha="center", va="center")
+        ax.axis("off")
+        return fig
+
+    missing = df[available].isna()
+    # Include blank strings for object-like sensor columns without mutating df.
+    for col in available:
+        if not pd.api.types.is_numeric_dtype(df[col]):
+            missing[col] = missing[col] | df[col].astype("string").str.strip().eq("").fillna(False)
+
+    if len(missing) > max_rows:
+        positions = np.linspace(0, len(missing) - 1, max_rows, dtype=int)
+        missing = missing.iloc[positions]
+
+    fig, ax = plt.subplots(figsize=(max(9, len(available) * 0.35), 5))
+    image = ax.imshow(missing.to_numpy(dtype=int), aspect="auto", interpolation="nearest",
+                      cmap="Greys", vmin=0, vmax=1)
+    ax.set_title("Sensor Missingness by Sample (dark = missing)", fontweight="bold")
+    ax.set_xlabel("Sensor")
+    ax.set_ylabel("Evenly sampled row position")
+    ax.set_xticks(range(len(available)))
+    ax.set_xticklabels([_label(c) for c in available], rotation=65, ha="right", fontsize=7)
+    fig.colorbar(image, ax=ax, ticks=[0, 1], label="Missing")
+    return _finish(fig, None)
+
+
+def plot_sensor_by_status(df, col, name=None):
+    """Compare a sensor's distribution across observed machine-status groups."""
+    t = pal()
+    if col not in df.columns:
+        raise ValueError(f"Sensor '{col}' does not exist.")
+    if STATUS_COL not in df.columns:
+        raise ValueError(f"Required status column '{STATUS_COL}' is missing.")
+
+    work = pd.DataFrame({
+        "status": df[STATUS_COL].astype("string"),
+        "value": pd.to_numeric(df[col], errors="coerce"),
+    }).dropna()
+    order = [s for s in ("NORMAL", "RECOVERING", "BROKEN") if s in set(work["status"])]
+    if not order:
+        fig, ax = plt.subplots(figsize=(7, 3))
+        ax.text(0.5, 0.5, "No valid sensor/status observations", ha="center", va="center")
+        ax.axis("off")
+        return fig
+
+    groups = [work.loc[work["status"] == status, "value"].to_numpy() for status in order]
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    bp = ax.boxplot(groups, labels=order, patch_artist=True, showfliers=False)
+    for i, patch in enumerate(bp["boxes"]):
+        patch.set_facecolor(t["series"][i % len(t["series"])])
+        patch.set_edgecolor(t["fg"])
+    ax.set_title(f"{_label(col)} by Machine Status", fontweight="bold")
+    ax.set_xlabel("Machine status")
+    ax.set_ylabel(_label(col))
+    ax.grid(axis="y", alpha=0.25)
+    return _finish(fig, name)
