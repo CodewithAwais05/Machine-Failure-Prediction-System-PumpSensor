@@ -42,22 +42,18 @@ for _key in ("PUMP_API_KEY", "PUMP_API_BASE_URL"):
 from src import eda, hero3d, theme  # noqa: E402
 from src.config import (  # noqa: E402
     DEFAULT_PLOT_SENSORS,
-    HORIZON_MIN,
     SENSOR_COLS,
     SENSOR_LABELS,
     STATUS_COL,
-    TARGET,
     TIME_COL,
 )
-from src.model import predict_risk, train_risk_model  # noqa: E402
 from src.extract import check_api_status  # noqa: E402
 from src.pipeline import run_pipeline  # noqa: E402
 from src.api_runtime import start_api
 from src.landing import render as render_landing
 
 TITLE = "PumpSensor | Phase-01 Industrial Data Intelligence"
-HORIZON_H = HORIZON_MIN // 60
-PAGES = ["Dashboard", "Before vs After", "Risk Inference", "Data & Report"]
+PAGES = ["Dashboard", "Before vs After", "Data & Report"]
 
 
 def lab(c: str) -> str:
@@ -149,7 +145,7 @@ with st.sidebar:
     st.markdown(
         '<div class="pf-side-p">Source: authenticated FastAPI service<br>'
         "25 chronological Parquet partitions<br><br>"
-        f"Target: BROKEN within the next {HORIZON_H} h</div>",
+        "Scope: ETL · validation · feature engineering · EDA</div>",
         unsafe_allow_html=True,
     )
 
@@ -238,7 +234,7 @@ events = list(final.loc[final[STATUS_COL] == "BROKEN", TIME_COL])
 theme.banner(
     TITLE,
     f"{len(final):,} cleaned records",
-    subtitle=f"Early-warning model: predicts a BROKEN pump up to {HORIZON_H} h ahead",
+    subtitle="API-driven ETL · data validation · feature engineering · exploratory data analysis",
 )
 
 theme.batch_strip(res["batch"]["all"], res["batch"]["loaded"])
@@ -262,7 +258,6 @@ def page_dashboard():
     theme.kpi_row([
         ("Records Loaded", f"{len(final):,}", f"{len(raw):,} raw rows in"),
         ("Quarantined", f"{int(report['pydantic_rejected_rows']):,}", "failed schema validation"),
-        ("Failure-Window Rate", f"{final[TARGET].mean() * 100:.2f}%", f"{int(final[TARGET].sum()):,} records flagged"),
         ("Breakdown Events", f"{len(events)}", "machine_status = BROKEN"),
         ("Active Sensors", f"{len(SENSOR_COLS)}", f"{', '.join(report['dead_sensors_dropped']) or 'no sensor'} dropped (empty)"),
     ])
@@ -432,99 +427,6 @@ def page_ba():
             st.dataframe(pd.DataFrame(rows).round(2), hide_index=True, height=420)
 
 
-def page_risk():
-    try:
-        with st.spinner("Training the baseline model…"):
-            if "bundle" not in st.session_state:
-                st.session_state.bundle = train_risk_model(res["final"], res["scale_stats"])
-            bundle = st.session_state.bundle
-    except Exception as exc:
-        st.error(f"Model training failed: {exc}")
-        return
-
-    m = bundle["metrics"]
-
-    with st.container(key="panel_risk"):
-        theme.title("Real-Time Pump Failure Risk Inference (ML Engine)")
-
-        preset = st.selectbox("Start from a historical reading", list(bundle["presets"]), key="preset")
-        base = bundle["presets"][preset]
-
-        st.caption(
-            f"All {len(SENSOR_COLS)} sensors start from the chosen reading. Adjust the {len(bundle['top_sensors'])} "
-            "sensors most linked to failure below; the remaining sensors keep their reading."
-        )
-
-        readings = dict(base)
-
-        with st.container(key="inner_inputs"):
-            cols = st.columns(3)
-
-            for i, c in enumerate(bundle["top_sensors"]):
-                lo, hi = bundle["ranges"][c]
-
-                step = float((hi - lo) / 200) if hi > lo else 1.0
-
-                readings[c] = cols[i % 3].number_input(
-                    lab(c),
-                    value=float(base[c]),
-                    step=step,
-                    format="%.3f",
-                    help=f"Observed range: {lo:.2f} to {hi:.2f}",
-                    key=f"num|{preset}|{c}",
-                )
-
-            run = st.button("Run Pump Risk Diagnosis")
-
-        if run or "risk_out" not in st.session_state:
-            st.session_state.risk_out = predict_risk(bundle, readings)
-
-        out = st.session_state.risk_out
-
-        p = out["probability"]
-        pct = f"{p * 100:.0f}%" if p >= 0.01 else f"{p * 100:.1f}%"
-
-        if p < 0.2:
-            level_name, heading = "ok", f"PUMP NORMAL / HEALTHY ({pct} Failure Probability)"
-        elif p < 0.5:
-            level_name, heading = "warn", f"ELEVATED RISK ({pct} Failure Probability)"
-        else:
-            level_name, heading = "bad", f"HIGH FAILURE RISK ({pct} Failure Probability)"
-
-        theme.result_box(
-            level_name,
-            heading,
-            f"Deviation from healthy: {out['deviation_mean_abs']:.2f} σ (avg) | "
-            f"Sensors beyond 3σ: {out['n_sensors_beyond_3sd']} | Sensors reading 0: {out['n_zero_sensors']}",
-            probability=p,
-        )
-
-        st.caption(
-            f"Probability that the pump is broken within the next {HORIZON_H} h. "
-            f"Average failure-window rate in the held-out test period: {m['base_rate']:.1%}."
-        )
-
-    with st.expander("About this model", expanded=True):
-        theme.md(
-            f"HistGradientBoosting baseline. The pump has {m['failure_events']} failure events, so the split is "
-            f"by event: trained on the first {m['train_rows']:,} records, tested on the last {m['test_rows']:,} "
-            f"(from {m['test_start']}, {m['test_events']} failure events)."
-        )
-
-        theme.kpi_row([
-            ("ROC-AUC", f"{m['roc_auc']:.2f}", "0.50 = coin flip"),
-            ("PR-AUC", f"{m['pr_auc']:.2f}", f"baseline {m['base_rate']:.2f}"),
-            ("Features", f"{len(bundle['features'])}", "sensors + deviation features"),
-        ])
-
-        theme.md(
-            "This is a single-reading baseline - it does not see trends over time, and with only a few failure "
-            "events the test score is a rough indication, not a guarantee. `machine_status` is excluded on purpose "
-            "(it defines the target), and RECOVERING rows are left out of training. Rolling/lag features and "
-            "cross-validation by event belong in Phase 2."
-        )
-
-
 def page_data():
     with st.container(key="panel_history"):
         theme.title("Extraction History")
@@ -586,6 +488,5 @@ def page_data():
 {
     "Dashboard": page_dashboard,
     "Before vs After": page_ba,
-    "Risk Inference": page_risk,
     "Data & Report": page_data,
 }[page]()
