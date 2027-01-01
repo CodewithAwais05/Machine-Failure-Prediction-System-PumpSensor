@@ -338,7 +338,7 @@ def page_dashboard():
         with st.container(key="panel_corr"):
             theme.title("Correlation Matrix (Sensors Most Linked to Failure)")
 
-            cols = res["top_sensors"] + ["deviation_mean_abs", TARGET]
+            cols = res["top_sensors"] + ["deviation_mean_abs", STATUS_COL]
 
             chart(eda.plot_correlation(final, "Correlation Matrix", cols), "correlation")
 
